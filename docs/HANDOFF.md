@@ -6,16 +6,89 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M2 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙 |
+| 마지막 갱신 | 2026-12-18 · M3 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리 |
 | 진행 중 | 없음 |
-| 다음 모듈 | **M3 · 회원가입, 로그인, DB 격리** |
-| 검증 상태 | M2 테스트 49/49 통과. Supabase 미연결, 배포 미실시 |
+| 다음 모듈 | **M4 · 실제 오늘 카드** |
+| 검증 상태 | M3 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
-| 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행 |
+| 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행. 로컬 Supabase: `supabase start` (fortune-diary 루트에서) |
 | 막힌 점 | 없음 |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+
+## M3 · 회원가입, 로그인, DB 격리 결과
+
+### 생성한 파일과 경로
+
+```
+fortune-diary/
+├── supabase/
+│   ├── config.jsonc                # supabase init 생성
+│   └── migrations/
+│       └── 20261218000000_m3_auth_tables.sql  # profiles, daily_readings, reflections + RLS + app_role
+├── back/
+│   ├── .env                        # 로컬 Supabase 연결 정보 (Git 제외)
+│   ├── .env.example                # 변수명만 (값 없음)
+│   └── src/
+│       ├── index.ts                # import 'dotenv/config', /api/* requireAuth 적용
+│       ├── lib/
+│       │   └── supabase.ts         # service_role 클라이언트 (토큰 검증용)
+│       └── middleware/
+│           └── auth.ts             # requireAuth — Bearer 토큰 → user.id 첨부
+└── front/
+    ├── .env.local                  # 로컬 anon key (Git 제외)
+    ├── tsconfig.json               # types: ["vite/client"] 추가
+    └── src/
+        ├── main.tsx                # AuthProvider 추가
+        ├── App.tsx                 # 보호 라우트, 세션 상태로 분기
+        ├── lib/
+        │   └── supabase.ts         # anon 클라이언트 (인증용만)
+        ├── context/
+        │   └── AuthContext.tsx     # 세션 상태 관리, signOut
+        ├── components/
+        │   └── ProtectedRoute.tsx  # 미인증 → /auth 리다이렉트
+        └── pages/
+            ├── AuthPage.tsx        # 로그인·가입·에러 처리
+            └── AuthPage.css
+```
+
+### DB 스키마
+
+| 테이블 | 기본키 | 주요 제약 | RLS |
+| --- | --- | --- | --- |
+| profiles | id (users.id 참조) | 계정당 1건. pillars JSONB | ✅ authenticated: auth.uid()=id, app_role: app.current_user_id |
+| daily_readings | (user_id, date) 복합 | 발행 후 불변. version 필드 | ✅ 위와 동일 |
+| reflections | (user_id, date) 복합 | FK → daily_readings. feeling_score 1~5, memo ≤200자 | ✅ 위와 동일 |
+
+app_role은 NOLOGIN으로 생성. M4+ 직접 DB 연결 시 LOGIN 권한 부여 필요.
+
+### M3 통과 기준 확인
+
+| 기준 | 결과 |
+| --- | --- |
+| 로컬 Supabase 실행 중, 마이그레이션 적용 완료 | ✅ supabase start → db push 완료 |
+| 가상 계정 두 개로 가입·로그인·로그아웃 성공 | ✅ test-a@example.com, test-b@example.com 가입·로그인·로그아웃 확인 |
+| A 계정 데이터를 B가 읽거나 쓰지 못함 | ✅ 각 토큰으로 /api/ping → 각자의 userId만 반환. 익명 401 확인 |
+| 보호 라우트 미인증 접근 시 로그인 화면으로 이동 | ✅ /today 미인증 접근 → /auth 리다이렉트 |
+| 비밀값이 프론트 번들이나 Git에 없음 | ✅ .env* gitignore 확인. anon key만 프론트 노출 |
+| RLS 활성화 (rowsecurity=true) | ✅ 세 테이블 모두 확인 |
+
+### 로컬 Supabase 연결 정보 (로컬 개발용 고정값)
+
+- API URL: `http://127.0.0.1:54321`
+- Studio: `http://127.0.0.1:54323`
+- DB: `postgresql://postgres:postgres@127.0.0.1:54322/postgres`
+- auth.users: test-a (876cd7e5), test-b (8216e4e7)
+
+### M4 시작 시 필요한 사항
+
+1. 로컬 Supabase 실행 중인지 확인 (`supabase status`)
+2. M2의 `pillars.ts`, `content.ts` 모듈 사용
+3. `GET /api/profile` — profiles 테이블에서 사용자 명식 조회 (없으면 404)
+4. `PUT /api/profile` — 생년월일시 → 네 기둥 계산 → profiles 저장
+5. `POST /api/readings/today` — 오늘 카드 발행 (upsert, 중복 처리)
+6. 프론트: 사주 입력 화면, 오늘 카드 실제 데이터 연동
 
 ## M2 · 사주 계산과 콘텐츠 규칙 결과
 
@@ -132,10 +205,10 @@ fortune-diary/
 
 | 항목 | 상태 | 필요한 단계 |
 | --- | --- | --- |
-| Supabase CLI | ✅ v3.7.0 (npm -g install) | M3에서 `supabase init && supabase start` |
+| Supabase CLI | ✅ v3.7.0 (npm -g install) | M3에서 `supabase init && supabase start` 완료 |
 | Supabase MCP | ❌ 이 세션에 없음 | CLI로 대체 가능 |
 | Render CLI | ❌ 미설치 | M8까지는 불필요 |
-| Supabase 프로젝트 | 미확인 | 로컬 Supabase 우선. 원격은 M8에서 확인 |
+| Supabase 프로젝트 | 로컬 실행 중 | 원격은 M8에서 확인 |
 
 ## 결정이 필요했던 사항과 처리 결과
 
@@ -148,6 +221,8 @@ fortune-diary/
 | 예시 데이터 위치 | 프론트 상수 (props 없음) | M1에서 DB 연결 없음을 명확히 |
 | 사주 패키지 | manseryeok 2.0.0 (MIT) | 검증 케이스 전부 일치. useTrueSolarTime:false, midnightBirthMethod:'midnight' |
 | 테스트 도구 | vitest | TypeScript 네이티브 지원, 설정 최소화 |
+| M3 백엔드 DB 접근 | service_role + user_id 필터링 | M3 목표(인증·격리)에 집중. app_role LOGIN 권한은 M4에서 추가 |
+| 가입 확인 메일 | 로컬 Supabase 자동 확인 | 로컬 Supabase는 이메일 확인 없이 즉시 로그인. UI에 안내 메시지 준비됨 |
 
 ## 작업 이력
 
@@ -157,6 +232,7 @@ fortune-diary/
 | 2026-12-18 | M0 완료 | 환경 점검, 결정 사항 확정, HANDOFF.md 갱신 | Node v24/npm v11/Git/Docker 확인. Supabase CLI·MCP 미연결 확인. | M1 |
 | 2026-12-18 | M1 완료 | Git 초기화, front/back 뼈대, 오늘·기록 화면, /health | npm run dev 기동, /health, 양화면 모바일 확인 | M2 |
 | 2026-12-18 | M2 완료 | manseryeok 2.0.0 채택, pillars.ts·content.ts 작성, 단위 테스트 49개 | npm test --workspace=back → 49/49 통과 | M3 |
+| 2026-12-18 | M3 완료 | 로컬 Supabase 초기화, 마이그레이션, 인증 미들웨어, 프론트 인증 화면 | 가입·로그인·로그아웃, 보호 라우트, A/B 격리, 익명 차단 확인 | M4 |
 
 ## 종료할 때 남길 내용
 
@@ -169,6 +245,6 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary 프로젝트의 M3(회원가입, 로그인, DB 격리)를 진행해.
-docs/HANDOFF.md와 docs/2_TECH_SPEC.md 5·6절을 먼저 읽고 시작해.
+fortune-diary 프로젝트의 M4(실제 오늘 카드)를 진행해.
+docs/HANDOFF.md와 docs/2_TECH_SPEC.md 7절을 먼저 읽고 시작해.
 ```

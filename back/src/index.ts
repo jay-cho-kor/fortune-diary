@@ -1,5 +1,7 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
+import { requireAuth, AuthRequest } from './middleware/auth';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -9,6 +11,13 @@ app.use(express.json());
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
+});
+
+// 인증이 필요한 API 라우트 — 모든 /api/* 요청에 requireAuth 적용
+app.use('/api', requireAuth);
+
+app.get('/api/ping', (req: AuthRequest, res) => {
+  res.json({ userId: req.userId });
 });
 
 app.listen(PORT, () => {
