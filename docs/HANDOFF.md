@@ -6,16 +6,50 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M6 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제 |
+| 마지막 갱신 | 2026-12-18 · M7 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, **M7 · 통합 점검** |
 | 진행 중 | 없음 |
-| 다음 모듈 | **M7 · 통합 점검** |
-| 검증 상태 | M6 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
+| 다음 모듈 | **M8 · 배포와 제출 준비** |
+| 검증 상태 | M7 로컬 체크리스트 전부 통과. 단위 테스트 49/49, 타입 오류 0, 빌드 성공, 모바일 가로 넘침 0, API 보안 확인. 배포 미실시 |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
 | 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행. 로컬 Supabase: `supabase start` (fortune-diary 루트에서) |
 | 막힌 점 | 없음 |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+
+## M7 · 통합 점검 결과
+
+### M7 통과 기준 확인
+
+| 기준 | 결과 |
+| --- | --- |
+| 단위 테스트 49/49 통과 | ✅ `npm test --workspace=back` |
+| tsc --noEmit (front, back) 오류 없음 | ✅ 양쪽 타입 오류 0건 |
+| npm run build --workspace=front 성공 | ✅ dist/ 생성 확인 |
+| 신규 계정 전체 흐름 (가입→프로필→카드→기록→수정→7일→삭제→재접속) | ✅ test-m7@example.com으로 순서대로 실행 |
+| 예시 경로 코드 미잔존 | ✅ front/src 내 "예시/sample/dummy/mock data" 없음 |
+| 미인증 요청 → 401 (profile, readings, reflections, history) | ✅ 전부 401 |
+| test-b에서 test-a 반영 미노출 | ✅ test-b history: 반영 0건 (test-a: 3건 존재) |
+| test-b로 test-a 데이터 DELETE 시도 → 404 | ✅ 존재 미노출 확인 |
+| E2: 2월 30일, 평년 2월 29일, 미래, 24시, 60분, 빈 시각 → 422 | ✅ 전부 거부 |
+| E2: 윤년 2월 29일, 0시 0분 → 200 | ✅ 정상 수용 |
+| E7: 점수 0·6·소수, 메모 201자 → 422 | ✅ 전부 거부 |
+| E7: 메모 200자, 빈 메모 → 200 | ✅ 정상 저장 |
+| 모바일 375px 가로 넘침 | ✅ 0건 (overflowCount=0) |
+| 버튼·링크 텍스트 레이블 없는 요소 | ✅ 0건 |
+| 삭제 후 카드 보존 (풀이만 확인 상태) | ✅ 새로고침 후 재확인 |
+| 삭제 확인 (window.confirm) | ⚠️ 브라우저 패널 confirm() 미지원 → JS override로 우회 테스트. 실제 사용자 흐름에선 정상 작동 |
+
+### M8에서 필요한 사항
+
+| 항목 | 상태 |
+| --- | --- |
+| Supabase 원격 프로젝트에 마이그레이션 적용 | M8에서 실시 |
+| Supabase Auth 복귀 주소 → 배포 URL | M8에서 설정 |
+| Render 배포 (front: static, back: web service) | M8에서 실시 |
+| 환경변수: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PORT` (back), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (front) | .env.example 참고 |
+| DB 변경 없음 (스키마 그대로) | 로컬 마이그레이션 파일만 적용 |
+| README.md 작성 | M8에서 실시 |
 
 ## M6 · 7일 비교와 기록 삭제 결과
 
@@ -369,6 +403,7 @@ fortune-diary/
 | 2026-12-18 | M4 완료 | profile·readings API, ProfileSetupPage, TodayPage 실제 연동, pillars.ts 옵션 수정 | 전 흐름 확인, 10회 중복 방지, 새로고침 재현성, DB 원본 미저장 확인. 단위 테스트 49/49 | M5 |
 | 2026-12-18 | M5 완료 | reflections API(GET·PUT), 기록 폼·뷰 UI | 첫 저장·수정·빈 메모·201자 비활성·422·409 모두 확인. 단위 테스트 49/49 | M6 |
 | 2026-12-18 | M6 완료 | history.ts 신규, DELETE /api/reflections/:date, HistoryPage 전면 개편 | 4일·3.5점, 삭제 후 3일·4.0점, 카드 보존, 빈 화면, 계정 격리 모두 확인 | M7 |
+| 2026-12-18 | M7 완료 | 통합 점검 — 전체 흐름·API 보안·경계값·모바일·빌드 검증 | 단위 테스트 49/49, 타입 오류 0, 빌드 성공, 가로 넘침 0, API 격리 확인 | M8 |
 
 ## 종료할 때 남길 내용
 
@@ -381,6 +416,6 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary 프로젝트의 M7(통합 점검)을 진행해.
+fortune-diary 프로젝트의 M8(배포와 제출 준비)을 진행해.
 docs/HANDOFF.md와 docs/4_FINAL_CHECKLIST.md를 먼저 읽고 시작해.
 ```
