@@ -52,6 +52,43 @@ describe('패키지 회귀 테스트 (기준: manseryeok 2.0.0)', () => {
   });
 });
 
+describe('절입 경계: 입춘 2026 연주·월주 변화', () => {
+  // manseryeok 내장 절기 데이터 기준 (한국천문연구원 2026년 절기 자료와 일치)
+  // 입춘 경계 KST 05:01→05:02 (2026-02-04)
+  it('입춘 직전 (2026-02-04 05:01) → 연주 을사', () => {
+    const p = getFourPillars({ year: 2026, month: 2, day: 4, hour: 5, minute: 1 });
+    expect(p.year.heavenlyStem + p.year.earthlyBranch).toBe('을사');
+  });
+
+  it('입춘 직후 (2026-02-04 05:02) → 연주 병오', () => {
+    const p = getFourPillars({ year: 2026, month: 2, day: 4, hour: 5, minute: 2 });
+    expect(p.year.heavenlyStem + p.year.earthlyBranch).toBe('병오');
+  });
+
+  it('입춘 직전 (2026-02-04 05:01) → 월주 기축 (축월)', () => {
+    const p = getFourPillars({ year: 2026, month: 2, day: 4, hour: 5, minute: 1 });
+    expect(p.month.earthlyBranch).toBe('축');
+  });
+
+  it('입춘 직후 (2026-02-04 05:02) → 월주 경인 (인월)', () => {
+    const p = getFourPillars({ year: 2026, month: 2, day: 4, hour: 5, minute: 2 });
+    expect(p.month.earthlyBranch).toBe('인');
+  });
+});
+
+describe('절입 경계: 경칩 2026 월주 변화', () => {
+  // 경칩 경계 KST 22:58→22:59 (2026-03-05)
+  it('경칩 직전 (2026-03-05 22:58) → 월주 경인 (인월)', () => {
+    const p = getFourPillars({ year: 2026, month: 3, day: 5, hour: 22, minute: 58 });
+    expect(p.month.earthlyBranch).toBe('인');
+  });
+
+  it('경칩 직후 (2026-03-05 22:59) → 월주 신묘 (묘월)', () => {
+    const p = getFourPillars({ year: 2026, month: 3, day: 5, hour: 22, minute: 59 });
+    expect(p.month.earthlyBranch).toBe('묘');
+  });
+});
+
 describe('getDayPillarByKstDate - KST 날짜 문자열 → 일주', () => {
   it('2026-12-18 → 병인', () => {
     const pillar = getDayPillarByKstDate('2026-12-18');

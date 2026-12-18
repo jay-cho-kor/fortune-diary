@@ -29,6 +29,11 @@ app.use('/api/readings', readingsRouter);
 app.use('/api/reflections', reflectionsRouter);
 app.use('/api/history', historyRouter);
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+app.use((err: { status?: number; message?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  res.status(err.status ?? 500).json({ error: '요청을 처리할 수 없습니다' });
+});
+
 app.listen(PORT, () => {
   console.log(`back server running on http://localhost:${PORT}`);
 });
