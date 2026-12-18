@@ -1,0 +1,112 @@
+.today-page {
+  padding: 20px 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.today-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #5c4033;
+  letter-spacing: -0.3px;
+}
+
+.today-date {
+  font-size: 13px;
+  color: #888;
+}
+
+.today-card {
+  background: #faf7f4;
+  border-radius: 16px;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  border: 1px solid #ede8e3;
+}
+
+.example-badge {
+  display: inline-block;
+  background: #f0e8df;
+  color: #8c6a5a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  align-self: flex-start;
+}
+
+.card-topic {
+  font-size: 22px;
+  font-weight: 700;
+  color: #3d2b1f;
+  letter-spacing: -0.5px;
+}
+
+.card-text {
+  font-size: 15px;
+  line-height: 1.65;
+  color: #333;
+}
+
+.card-divider {
+  height: 1px;
+  background: #e8e1da;
+}
+
+.card-question {
+  font-size: 14px;
+  color: #5c4033;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.card-reason {
+  font-size: 13px;
+  color: #888;
+}
+
+.card-reason summary {
+  cursor: pointer;
+  color: #aaa;
+  user-select: none;
+}
+
+.card-reason p {
+  margin-top: 8px;
+  line-height: 1.6;
+}
+
+.record-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.record-btn {
+  width: 100%;
+  background: #5c4033;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  padding: 14px 0;
+  border-radius: 12px;
+  letter-spacing: -0.2px;
+}
+
+.record-hint {
+  font-size: 12px;
+  color: #aaa;
+  text-align: center;
+  line-height: 1.5;
+}

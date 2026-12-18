@@ -1,0 +1,15 @@
+{
+  "name": "fortune-diary",
+  "private": true,
+  "workspaces": [
+    "front",
+    "back"
+  ],
+  "scripts": {
+    "dev": "concurrently -n front,back -c cyan,yellow \"npm run dev --workspace=front\" \"npm run dev --workspace=back\"",
+    "build": "npm run build --workspace=back && npm run build --workspace=front"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

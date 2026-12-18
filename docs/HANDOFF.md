@@ -1,0 +1,124 @@
+# 운의 기록 · 세션 인수인계
+
+각 세션을 마칠 때 '현재 상태'를 갱신하고, 아래 '작업 이력'에는 한 줄씩 추가한다. 새 세션은 실제 프로젝트 파일과 이 기록을 대조한다.
+
+## 현재 상태
+
+| 항목 | 내용 |
+| --- | --- |
+| 마지막 갱신 | 2026-12-18 · M1 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면 |
+| 진행 중 | 없음 |
+| 다음 모듈 | **M2 · 사주 계산과 콘텐츠 규칙** |
+| 검증 상태 | M1 통과 기준 전부 확인. Supabase 미연결, 배포 미실시 |
+| 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
+| 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
+| 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행 |
+| 막힌 점 | 없음 |
+| 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+
+## M1 · 로컬 첫 화면 결과
+
+### 생성한 파일과 경로
+
+```
+fortune-diary/
+├── .gitignore                  # node_modules, .env*, dist 등 제외
+├── package.json                # workspaces: [front, back], concurrently dev
+├── front/
+│   ├── package.json            # React 18, Vite 6, react-router-dom 7, TS
+│   ├── vite.config.ts          # /api, /health → localhost:3001 프록시
+│   ├── tsconfig.json
+│   ├── index.html
+│   └── src/
+│       ├── main.tsx
+│       ├── App.tsx             # Routes: /today, /history
+│       ├── App.css
+│       ├── index.css
+│       ├── components/
+│       │   ├── BottomNav.tsx   # 오늘·기록 탭
+│       │   └── BottomNav.css
+│       └── pages/
+│           ├── TodayPage.tsx   # 예시 운세 카드
+│           ├── TodayPage.css
+│           ├── HistoryPage.tsx # 예시 7일 기록
+│           └── HistoryPage.css
+└── back/
+    ├── package.json            # Express, cors, ts-node-dev
+    ├── tsconfig.json
+    ├── .env.example            # PORT, Supabase 변수명만 (값 없음)
+    └── src/
+        └── index.ts            # GET /health → {"status":"ok"}
+```
+
+### M1 통과 기준 확인
+
+| 기준 | 결과 |
+| --- | --- |
+| `npm run dev` 한 번으로 front+back 동시 실행 | ✅ 프론트 5173, 백엔드 3001 모두 기동 확인 |
+| 로컬 주소에서 오늘·기록 화면 이동 가능 | ✅ /today, /history 양쪽 화면과 하단 탭 이동 확인 |
+| /health 응답 확인 | ✅ `{"status":"ok"}` |
+| 예시 데이터가 실제 DB에 기록되지 않음 | ✅ DB 연결 없음. 예시 데이터는 프론트 상수 |
+| 모바일 360px 가로 넘침 없음 | ✅ 375px(모바일 프리셋) 스크린샷 확인 |
+
+### 채택한 버전 (npm install 결과)
+
+- React 18.3.1 / react-router-dom 7.1.1
+- Vite 6.4.6
+- TypeScript 5.9.3
+- ts-node-dev 2.0.0
+- Express 4.21.2
+- concurrently 9.1.2
+
+## M0 · 환경 점검 결과
+
+### 로컬에서 바로 할 수 있는 것
+
+| 항목 | 상태 | 비고 |
+| --- | --- | --- |
+| Node.js | ✅ v24.13.1 | — |
+| npm | ✅ v11.10.0 | 패키지 매니저로 확정 |
+| Git | ✅ v2.56.1 | fortune-diary 폴더 Git 초기화 완료 (M1) |
+| Docker | ✅ v29.9.3, 실행 중 | 로컬 Supabase 컨테이너 실행 가능 |
+
+### 계정 또는 설치가 필요한 것
+
+| 항목 | 상태 | 필요한 단계 |
+| --- | --- | --- |
+| Supabase CLI | ✅ v3.7.0 (npm -g install) | M3에서 `supabase init && supabase start` |
+| Supabase MCP | ❌ 이 세션에 없음 | CLI로 대체 가능 |
+| Render CLI | ❌ 미설치 | M8까지는 불필요 |
+| Supabase 프로젝트 | 미확인 | 로컬 Supabase 우선. 원격은 M8에서 확인 |
+
+## 결정이 필요했던 사항과 처리 결과
+
+| 항목 | 선택 | 근거 |
+| --- | --- | --- |
+| 패키지 매니저 | **npm** | 기술명세서 미명시. npm으로 통일 |
+| Supabase CLI 설치 방법 | 사용자 직접 설치 | CLAUDE.md 규칙상 계정 연결·설치는 사용자가 직접 한다 |
+| 로컬 Supabase vs 원격 개발 | **로컬 Supabase 우선** | Docker 실행 중. 원격은 M8에서 확인 |
+| 화면 라우팅 방식 | react-router-dom v7 (BrowserRouter) | Vite SPA 표준. 하단 탭 nav |
+| 예시 데이터 위치 | 프론트 상수 (props 없음) | M1에서 DB 연결 없음을 명확히 |
+
+## 작업 이력
+
+| 날짜 | 모듈과 상태 | 변경 요약 | 실행한 검증과 결과 | 다음 단계 |
+| --- | --- | --- | --- | --- |
+| 2026-12-18 | 문서 준비 | 제품·기술·작업·검증 기준 작성 | 제품 테스트 미실시 | M0 |
+| 2026-12-18 | M0 완료 | 환경 점검, 결정 사항 확정, HANDOFF.md 갱신 | Node v24/npm v11/Git/Docker 확인. Supabase CLI·MCP 미연결 확인. | M1 |
+| 2026-12-18 | M1 완료 | Git 초기화, front/back 뼈대, 오늘·기록 화면, /health | npm run dev 기동, /health, 양화면 모바일 확인 | M2 |
+
+## 종료할 때 남길 내용
+
+- **현재 상태**에 완료·미완료·보류와 다음 모듈 하나를 표시한다.
+- 실행한 명령, 작업 디렉터리, 확인한 화면과 예상·실제 차이를 적는다.
+- 채택한 라이브러리 버전과 계산 기준, 설계 변경 및 이유, 다음 작업에 필요한 파일 경로를 기록한다.
+- 별도 사용자 조치가 있으면 어느 서비스의 어느 화면에서 필요한지와 이유를 쓴다.
+- 미통과 항목이 있으면 재현 절차와 다음에 가장 먼저 시도할 한 가지를 남긴다.
+
+## 다음 세션 프롬프트
+
+```
+fortune-diary 프로젝트의 M2(사주 계산과 콘텐츠 규칙)를 진행해.
+docs/HANDOFF.md와 docs/2_TECH_SPEC.md 3·4절을 먼저 읽고 시작해.
+```
