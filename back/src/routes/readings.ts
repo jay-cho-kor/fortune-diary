@@ -54,7 +54,13 @@ router.post('/today', async (req: AuthRequest, res: Response): Promise<void> => 
   const todayPillar = getDayPillarByKstDate(dateStr);
   const seed = dateSeed(dateStr);
 
-  const content = getContent({ birthDayStem, todayDayStem: todayPillar.heavenlyStem, seed });
+  let content;
+  try {
+    content = getContent({ birthDayStem, todayDayStem: todayPillar.heavenlyStem, seed });
+  } catch {
+    res.status(422).json({ error: '사주 풀이 생성에 실패했습니다. 출생 정보를 다시 확인해 주세요.' });
+    return;
+  }
 
   const row = {
     user_id: userId,

@@ -120,6 +120,46 @@ router.put('/today', async (req: AuthRequest, res: Response): Promise<void> => {
   res.json(toResponse(saved));
 });
 
+// DELETE /api/reflections/:date — 해당 날짜 기록 삭제 (카드 유지)
+router.delete('/:date', async (req: AuthRequest, res: Response): Promise<void> => {
+  const userId = req.userId!;
+  const date = req.params['date'] as string;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    res.status(400).json({ error: '날짜 형식이 올바르지 않습니다.' });
+    return;
+  }
+
+  const { data, error: checkErr } = await supabaseAdmin
+    .from('reflections')
+    .select('date')
+    .eq('user_id', userId)
+    .eq('date', date)
+    .maybeSingle();
+
+  if (checkErr) {
+    res.status(500).json({ error: '조회 실패' });
+    return;
+  }
+  if (!data) {
+    res.status(404).json({ error: '기록이 없습니다.' });
+    return;
+  }
+
+  const { error: deleteErr } = await supabaseAdmin
+    .from('reflections')
+    .delete()
+    .eq('user_id', userId)
+    .eq('date', date);
+
+  if (deleteErr) {
+    res.status(500).json({ error: '삭제 실패' });
+    return;
+  }
+
+  res.json({ ok: true });
+});
+
 function toResponse(row: Record<string, unknown>) {
   return {
     date: row.date,

@@ -6,16 +6,58 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M5 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록 |
+| 마지막 갱신 | 2026-12-18 · M6 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제 |
 | 진행 중 | 없음 |
-| 다음 모듈 | **M6 · 7일 비교와 기록 삭제** |
-| 검증 상태 | M5 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
+| 다음 모듈 | **M7 · 통합 점검** |
+| 검증 상태 | M6 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
 | 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행. 로컬 Supabase: `supabase start` (fortune-diary 루트에서) |
 | 막힌 점 | 없음 |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+
+## M6 · 7일 비교와 기록 삭제 결과
+
+### 생성·수정한 파일
+
+```
+fortune-diary/
+├── back/src/
+│   ├── routes/
+│   │   ├── history.ts         # GET /api/history (신규)
+│   │   └── reflections.ts     # DELETE /api/reflections/:date 추가, readings.ts try/catch 추가
+│   └── index.ts               # historyRouter 등록
+└── front/src/
+    ├── lib/
+    │   └── api.ts             # DayItem·HistoryData 타입, getHistory·deleteReflection 추가
+    └── pages/
+        ├── HistoryPage.tsx    # 전면 개편 — 실 데이터 연동, 상태 표시, 삭제 기능
+        └── HistoryPage.css    # 날짜 카드, 상태 배지, 삭제 버튼 스타일 추가
+```
+
+readings.ts에도 try/catch 추가하여 잘못된 천간 입력 시 백엔드 프로세스 충돌 방지.
+
+### M6 통과 기준 확인 (P3)
+
+| 기준 | 결과 |
+| --- | --- |
+| 7일 안 5·4·2·3점, 7일 밖 1점 → 화면 4일·3.5점 | ✅ test-a 계정, 직접 DB 삽입 후 확인 |
+| 2점 삭제 후 3일·4.0점, 카드 보존 | ✅ 삭제 버튼 클릭 → 상태 "풀이만 확인"으로 변경, 집계 갱신 |
+| 새로고침 후 재검증 | ✅ 3일·4점 유지 |
+| 0건 빈 화면 문구 | ✅ test-b (반영 없음): "기록을 남기면 여기에 보여요" 표시 |
+| 다른 계정(B)에서 A의 기록 미노출 | ✅ test-b에서 test-a의 반영 데이터 표시되지 않음 |
+| 날짜별 상태 텍스트 레이블 병행 | ✅ 열어보지 않음·풀이만 확인·기록 완료 배지 |
+| 단위 테스트 | ✅ 49/49 유지 (신규 라우트는 기존 fortune 모듈 미변경) |
+
+### 기술 결정 사항
+
+| 항목 | 결정 |
+| --- | --- |
+| 7일 날짜 계산 | 서버 KST 기준 오늘 포함 최근 7일, supabase `.in('date', dates)` |
+| 평균 집계 | 서버에서 계산 후 반환. 클라이언트도 삭제 시 로컬 상태 갱신 |
+| 삭제 확인 | window.confirm() — MVP용 브라우저 기본 대화상자 |
+| readings.ts 오류 처리 | try/catch 추가, 잘못된 천간→422 (Node v24 unhandled rejection 충돌 방지) |
 
 ## M5 · 하루 기록 결과
 
@@ -326,6 +368,7 @@ fortune-diary/
 | 2026-12-18 | M3 완료 | 로컬 Supabase 초기화, 마이그레이션, 인증 미들웨어, 프론트 인증 화면 | 가입·로그인·로그아웃, 보호 라우트, A/B 격리, 익명 차단 확인 | M4 |
 | 2026-12-18 | M4 완료 | profile·readings API, ProfileSetupPage, TodayPage 실제 연동, pillars.ts 옵션 수정 | 전 흐름 확인, 10회 중복 방지, 새로고침 재현성, DB 원본 미저장 확인. 단위 테스트 49/49 | M5 |
 | 2026-12-18 | M5 완료 | reflections API(GET·PUT), 기록 폼·뷰 UI | 첫 저장·수정·빈 메모·201자 비활성·422·409 모두 확인. 단위 테스트 49/49 | M6 |
+| 2026-12-18 | M6 완료 | history.ts 신규, DELETE /api/reflections/:date, HistoryPage 전면 개편 | 4일·3.5점, 삭제 후 3일·4.0점, 카드 보존, 빈 화면, 계정 격리 모두 확인 | M7 |
 
 ## 종료할 때 남길 내용
 
@@ -338,6 +381,6 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary 프로젝트의 M6(7일 비교와 삭제)를 진행해.
-docs/HANDOFF.md와 docs/2_TECH_SPEC.md 5·7절을 먼저 읽고 시작해.
+fortune-diary 프로젝트의 M7(통합 점검)을 진행해.
+docs/HANDOFF.md와 docs/4_FINAL_CHECKLIST.md를 먼저 읽고 시작해.
 ```

@@ -51,6 +51,30 @@ export interface ReflectionData {
   updatedAt: string;
 }
 
+export interface DayItem {
+  date: string;
+  status: 'not_opened' | 'reading_viewed' | 'record_complete';
+  reading: {
+    topic: string;
+    content: string;
+    question: string;
+  } | null;
+  reflection: {
+    feelingScore: number;
+    mood: string | null;
+    memo: string | null;
+    updatedAt: string;
+  } | null;
+}
+
+export interface HistoryData {
+  days: DayItem[];
+  summary: {
+    recordCount: number;
+    averageScore: number | null;
+  };
+}
+
 export const api = {
   getProfile: () => apiFetch<ProfileData>('/api/profile'),
   putProfile: (body: { year: number; month: number; day: number; hour: number; minute: number }) =>
@@ -65,4 +89,7 @@ export const api = {
     mood: string | null;
     memo: string;
   }) => apiFetch<ReflectionData>('/api/reflections/today', { method: 'PUT', body: JSON.stringify(body) }),
+  getHistory: () => apiFetch<HistoryData>('/api/history'),
+  deleteReflection: (date: string) =>
+    apiFetch<{ ok: boolean }>(`/api/reflections/${date}`, { method: 'DELETE' }),
 };

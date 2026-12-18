@@ -19,16 +19,7 @@
   letter-spacing: -0.3px;
 }
 
-.example-notice {
-  font-size: 11px;
-  font-weight: 600;
-  color: #8c6a5a;
-  background: #f0e8df;
-  padding: 2px 8px;
-  border-radius: 20px;
-  white-space: nowrap;
-}
-
+/* 요약 */
 .history-summary {
   display: flex;
   align-items: center;
@@ -36,7 +27,7 @@
   border: 1px solid #ede8e3;
   border-radius: 14px;
   padding: 16px;
-  gap: 0;
+  min-height: 72px;
 }
 
 .summary-item {
@@ -65,45 +56,153 @@
   background: #e8e1da;
 }
 
+.history-empty {
+  font-size: 14px;
+  color: #aaa;
+  text-align: center;
+  flex: 1;
+}
+
+/* 날짜 목록 */
 .history-list {
   list-style: none;
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding-bottom: 24px;
 }
 
-.history-item {
+/* 날짜 카드 */
+.day-card {
   background: #faf7f4;
   border: 1px solid #ede8e3;
   border-radius: 14px;
-  padding: 14px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  overflow: hidden;
 }
 
-.history-item-top {
+.day-card--record_complete {
+  border-color: #c8b8ae;
+}
+
+.day-card-header {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding: 14px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
 }
 
-.history-date {
-  font-size: 13px;
-  color: #888;
+.day-card-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
 }
 
-.history-topic {
-  font-size: 13px;
+.day-date {
+  font-size: 14px;
   font-weight: 600;
+  color: #3d2b1f;
+  white-space: nowrap;
+}
+
+/* 상태 배지 (텍스트 레이블 + 색상 조합) */
+.day-status {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.day-status--not_opened {
+  color: #aaa;
+  background: #f0ece8;
+}
+
+.day-status--reading_viewed {
+  color: #7a5c4d;
+  background: #ede5df;
+}
+
+.day-status--record_complete {
+  color: #fff;
+  background: #5c4033;
+}
+
+.day-expand-icon {
+  font-size: 11px;
+  color: #aaa;
+  flex-shrink: 0;
+}
+
+/* 카드 본문 */
+.day-card-body {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-top: 1px solid #ede8e3;
+  padding-top: 12px;
+}
+
+/* 풀이 섹션 */
+.reading-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reading-topic {
+  font-size: 12px;
+  font-weight: 700;
   color: #5c4033;
   background: #f0e8df;
   padding: 2px 8px;
   border-radius: 20px;
+  align-self: flex-start;
 }
 
-.history-score {
+.reading-content {
+  font-size: 14px;
+  color: #333;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  margin: 0;
+}
+
+.reading-question {
+  font-size: 13px;
+  color: #888;
+  line-height: 1.5;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  margin: 0;
+}
+
+.no-reading {
+  font-size: 13px;
+  color: #bbb;
+  margin: 0;
+}
+
+/* 기록 섹션 */
+.reflection-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid #ede8e3;
+  padding-top: 10px;
+}
+
+.reflection-score {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -132,22 +231,55 @@
   color: #666;
 }
 
-.history-mood {
+.reflection-mood {
   font-size: 12px;
   color: #aaa;
 }
 
-.history-memo {
+.reflection-memo {
   font-size: 14px;
   color: #333;
   line-height: 1.55;
   word-break: keep-all;
   overflow-wrap: break-word;
+  margin: 0;
 }
 
-.history-hint {
+.no-reflection {
+  font-size: 13px;
+  color: #bbb;
+  border-top: 1px solid #ede8e3;
+  padding-top: 10px;
+  margin: 0;
+}
+
+/* 삭제 버튼 */
+.delete-btn {
+  align-self: flex-start;
   font-size: 12px;
+  color: #c0392b;
+  background: #fdf0ee;
+  border: 1px solid #f5c6c0;
+  border-radius: 8px;
+  padding: 5px 12px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.delete-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 로딩·에러 */
+.history-loading,
+.history-error {
+  font-size: 14px;
   color: #aaa;
   text-align: center;
-  padding-bottom: 8px;
+  padding: 32px 0;
+}
+
+.history-error {
+  color: #c0392b;
 }

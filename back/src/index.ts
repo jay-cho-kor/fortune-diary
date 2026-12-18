@@ -5,6 +5,7 @@ import { requireAuth, AuthRequest } from './middleware/auth';
 import profileRouter from './routes/profile';
 import readingsRouter from './routes/readings';
 import reflectionsRouter from './routes/reflections';
+import historyRouter from './routes/history';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -26,6 +27,7 @@ app.get('/api/ping', (req: AuthRequest, res) => {
 app.use('/api/profile', profileRouter);
 app.use('/api/readings', readingsRouter);
 app.use('/api/reflections', reflectionsRouter);
+app.use('/api/history', historyRouter);
 
 app.listen(PORT, () => {
   console.log(`back server running on http://localhost:${PORT}`);
