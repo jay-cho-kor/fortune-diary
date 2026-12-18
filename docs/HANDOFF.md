@@ -1,4 +1,4 @@
-# 운의 기록 · 세션 인수인계
+﻿# 운의 기록 · 세션 인수인계
 
 각 세션을 마칠 때 '현재 상태'를 갱신하고, 아래 '작업 이력'에는 한 줄씩 추가한다. 새 세션은 실제 프로젝트 파일과 이 기록을 대조한다.
 
@@ -6,17 +6,54 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M7 보완 2 (S3 app_role 전환) 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2 · S3 app_role 전환·프론트 오류 문구·JSON 404** |
+| 마지막 갱신 | 2026-12-19 · M8 (배포와 제출 준비) 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2**, **M8 · 배포와 제출 준비** |
 | 진행 중 | 없음 |
-| 다음 모듈 | **M8 · 배포와 제출 준비** |
-| 검증 상태 | 단위 테스트 55/55, DB 격리 테스트 8/8, API 회귀 50항목 0실패, 타입 오류 0, 빌드 성공(임시 복제본 `npm ci` 포함). 사용자 데이터 경로는 app_role+RLS. push 전 최종 검토 대기 |
+| 다음 모듈 | (전체 완료. README·D6 회고 미완) |
+| 검증 상태 | Render 배포 성공. /health {"status":"ok"} 확인. 프론트 https://fortune-diary.onrender.com/ 로드 확인. 미인증 API → 401 확인. SPA 라우팅(/profile → /auth) 확인. Supabase Auth Site URL·Redirect URL 설정 완료. 실 계정 이메일 인증→전체 흐름은 사용자가 직접 검증 필요. README 미작성. D6 회고 미완. |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
 | 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트, `npm run test:db --workspace=back` 으로 DB 격리 테스트(로컬 Supabase 필요). 로컬 Supabase: `supabase start` (fortune-diary 루트에서). 백엔드에 `APP_DATABASE_URL` 필요(아래 'M7 보완 2' 참조) |
+| 배포 주소 | **https://fortune-diary.onrender.com** (Render Free, Virginia US East) |
 | 막힌 점 | 없음 |
-| 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+| 다음 대화 지시 | README 작성 및 D6 회고 완료가 남아 있음 |
 
+## M8 · 배포와 제출 준비 결과
+
+### 완료 항목
+
+| 항목 | 결과 |
+| --- | --- |
+| GitHub push (master) | ✅ c91a1f5 — M8: 배포 설정 |
+| Supabase 원격 마이그레이션 3개 적용 | ✅ 20261218000000, 20261218120000, 20261218130000 (supabase db push --remote) |
+| Render Web Service 생성 (Free, Virginia US East) | ✅ srv-dcil7gon74is738mi2f0 |
+| 환경변수 6개 설정 | ✅ NODE_ENV, SUPABASE_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, APP_DATABASE_URL |
+| Build Command | ✅ 
+pm ci --include=dev && npm run build |
+| Start Command | ✅ 
+pm start → root start 스크립트 → 
+pm run start --workspace=back → 
+ode dist/index.js |
+| Supabase Auth Site URL | ✅ https://fortune-diary.onrender.com |
+| Supabase Auth Redirect URL | ✅ https://fortune-diary.onrender.com |
+| /health | ✅ {"status":"ok"} |
+| 프론트 로드 | ✅ https://fortune-diary.onrender.com/ → /auth 화면 |
+| SPA 라우팅 | ✅ /profile → /auth 리다이렉트 |
+| 미인증 API 차단 | ✅ /api/ping → {"error":"인증 토큰이 없습니다"} |
+
+### 배포 실패 이력 (해결됨)
+
+1. 첫 배포: TS7016 Could not find declaration file for 'express' — NODE_ENV=production이면 
+pm ci가 devDependencies 미설치. → Build Command를 
+pm ci --include=dev && npm run build로 변경.
+2. 두 번째 배포: 
+pm error Missing script: "start" — 로컬에서 수정한 root package.json이 커밋되지 않아 Render가 옛 버전 사용. → 미커밋 파일 4개 커밋 후 재배포.
+
+### 남은 항목
+
+- README.md 미작성 (D5)
+- D6 회고(retrospective.md) 미작성
+- 실 계정으로 전체 흐름(가입→이메일 확인→로그인→프로필→카드→기록→7일 비교→삭제) 사용자 직접 검증 필요
 ## M7 · 통합 점검 결과
 
 ### M7 통과 기준 확인
@@ -406,6 +443,7 @@ fortune-diary/
 | 2026-12-18 | M7 완료 | 통합 점검 — 전체 흐름·API 보안·경계값·모바일·빌드 검증 | 단위 테스트 49/49, 타입 오류 0, 빌드 성공, 가로 넘침 0, API 격리 확인 | M7 보완 |
 | 2026-12-18 | M7 보완 완료 | review-a/b/c 계정 삭제, REVOKE 마이그레이션, Express 오류 처리기, 절입 경계 테스트 6개 추가, front/.env.example, supabase.ts 주석 수정 | 단위 테스트 55/55, 타입 오류 0, 빌드 성공, anon 직접 조회 차단 확인 | M8 |
 | 2026-12-18 | M7 보완 2 완료 | app_role LOGIN 마이그레이션, pg `withUser`로 라우트 4개 전환(service_role은 토큰 검증만), 프론트 네트워크·비JSON 오류 한국어 안내, 미등록 /api JSON 404, DB 격리 테스트 | 단위 55/55, DB 격리 8/8, API 회귀 50항목 0실패, tsc 0, 빌드·npm ci 성공, 360px 백엔드 중단 시 안내·입력 유지 후 재저장 1행 | push 전 최종 검토 |
+| 2026-12-19 | M8 완료 | package.json start 스크립트, back/src/index.ts 정적 파일 서빙+SPA 폴백+0.0.0.0 바인딩, back/vitest.config.ts, GitHub push, Render 배포, Supabase Auth URL 설정 | /health OK, 프론트 로드, 미인증 API 401, SPA 라우팅 확인. 빌드 커맨드: npm ci --include=dev && npm run build | README·D6 회고 미완 |
 
 ## 종료할 때 남길 내용
 
