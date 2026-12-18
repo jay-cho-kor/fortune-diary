@@ -7,18 +7,56 @@ async function getAuthHeader(): Promise<string> {
   return `Bearer ${token}`;
 }
 
+export const NETWORK_ERROR_MESSAGE = '연결이 불안정해요. 잠시 후 다시 시도해 주세요.';
+const GENERIC_ERROR_MESSAGE = '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.';
+
+export interface ApiError extends Error {
+  status?: number;
+  body?: unknown;
+}
+
+function apiError(message: string, status?: number, body?: unknown): ApiError {
+  return Object.assign(new Error(message), { status, body });
+}
+
 async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
   const authorization = await getAuthHeader();
-  const res = await fetch(path, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      authorization,
-      ...(options.headers ?? {}),
-    },
-  });
-  const json = await res.json();
-  if (!res.ok) throw Object.assign(new Error(json.error ?? '요청 실패'), { status: res.status, body: json });
+
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        authorization,
+        ...(options.headers ?? {}),
+      },
+    });
+  } catch {
+    // 네트워크 단절·서버 미응답(TypeError) — 브라우저 내부 문구 대신 한국어 안내
+    throw apiError(NETWORK_ERROR_MESSAGE);
+  }
+
+  // 빈 응답·HTML 등 JSON이 아닌 응답도 안내 문구로 바꾼다
+  let json: unknown = null;
+  try {
+    const text = await res.text();
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  const isObject = typeof json === 'object' && json !== null;
+  const serverError =
+    isObject && typeof (json as { error?: unknown }).error === 'string'
+      ? (json as { error: string }).error
+      : null;
+
+  if (!res.ok) {
+    // 서버가 보낸 한국어 오류 문구는 그대로, 없으면 상태별 안내
+    const fallback = !isObject || res.status >= 500 ? NETWORK_ERROR_MESSAGE : GENERIC_ERROR_MESSAGE;
+    throw apiError(serverError ?? fallback, res.status, json);
+  }
+  if (!isObject) throw apiError(NETWORK_ERROR_MESSAGE, res.status, json);
   return json as T;
 }
 

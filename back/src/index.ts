@@ -29,6 +29,11 @@ app.use('/api/readings', readingsRouter);
 app.use('/api/reflections', reflectionsRouter);
 app.use('/api/history', historyRouter);
 
+// 등록되지 않은 /api/* 경로 — HTML 대신 JSON 404
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: '요청한 API를 찾을 수 없습니다' });
+});
+
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err: { status?: number; message?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   res.status(err.status ?? 500).json({ error: '요청을 처리할 수 없습니다' });

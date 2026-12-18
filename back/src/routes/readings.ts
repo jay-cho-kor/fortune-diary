@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
-import { supabaseAdmin } from '../lib/supabase';
+import { withUser } from '../lib/db';
 import { getDayPillarByKstDate, FourPillars } from '../fortune/pillars';
 import { getContent, dateSeed } from '../fortune/content';
 
@@ -12,105 +12,76 @@ function getKstDateStr(): string {
   return kst.toISOString().slice(0, 10);
 }
 
+const READING_COLUMNS = `date, topic, content, question, rationale, version,
+  to_json(published_at) #>> '{}' AS published_at`;
+
+type Outcome =
+  | { kind: 'ok'; status: 200 | 201; row: Record<string, unknown> }
+  | { kind: 'error'; status: number; error: string };
+
 router.post('/today', async (req: AuthRequest, res: Response): Promise<void> => {
   const userId = req.userId!;
   const dateStr = getKstDateStr();
 
-  // 이미 발행된 카드가 있으면 그대로 반환
-  const { data: existing, error: fetchErr } = await supabaseAdmin
-    .from('daily_readings')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('date', dateStr)
-    .maybeSingle();
-
-  if (fetchErr) {
-    res.status(500).json({ error: '조회 실패' });
-    return;
-  }
-  if (existing) {
-    res.json(toResponse(existing));
-    return;
-  }
-
-  // 프로필(네 기둥) 조회
-  const { data: profile, error: profileErr } = await supabaseAdmin
-    .from('profiles')
-    .select('pillars')
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (profileErr) {
-    res.status(500).json({ error: '프로필 조회 실패' });
-    return;
-  }
-  if (!profile) {
-    res.status(409).json({ error: '출생 정보가 등록되지 않았습니다' });
-    return;
-  }
-
-  const fourPillars = profile.pillars as FourPillars;
-  const birthDayStem = fourPillars.day.heavenlyStem;
-  const todayPillar = getDayPillarByKstDate(dateStr);
-  const seed = dateSeed(dateStr);
-
-  let content;
+  let outcome: Outcome;
   try {
-    content = getContent({ birthDayStem, todayDayStem: todayPillar.heavenlyStem, seed });
-  } catch {
-    res.status(422).json({ error: '사주 풀이 생성에 실패했습니다. 출생 정보를 다시 확인해 주세요.' });
-    return;
-  }
+    outcome = await withUser(userId, async (db): Promise<Outcome> => {
+      // 이미 발행된 카드가 있으면 그대로 반환
+      const existing = await db.query(
+        `SELECT ${READING_COLUMNS} FROM public.daily_readings WHERE user_id = $1 AND date = $2`,
+        [userId, dateStr]
+      );
+      if (existing.rows[0]) return { kind: 'ok', status: 200, row: existing.rows[0] };
 
-  const row = {
-    user_id: userId,
-    date: dateStr,
-    topic: content.topic,
-    content: content.text,
-    question: content.question,
-    rationale: content.reason,
-    version: content.version,
-  };
-
-  // 동시 요청 중복 방지: INSERT 후 충돌 시 기존 행 반환
-  const { error: insertErr } = await supabaseAdmin
-    .from('daily_readings')
-    .insert(row);
-
-  if (insertErr) {
-    if (insertErr.code === '23505') {
-      // 고유 키 충돌 — 다른 요청이 먼저 발행. 발행된 행 재조회
-      const { data: raced, error: raceErr } = await supabaseAdmin
-        .from('daily_readings')
-        .select('*')
-        .eq('user_id', userId)
-        .eq('date', dateStr)
-        .single();
-      if (raceErr || !raced) {
-        res.status(500).json({ error: '카드 발행 충돌 처리 실패' });
-        return;
+      // 프로필(네 기둥) 조회
+      const profile = await db.query(`SELECT pillars FROM public.profiles WHERE id = $1`, [userId]);
+      if (!profile.rows[0]) {
+        return { kind: 'error', status: 409, error: '출생 정보가 등록되지 않았습니다' };
       }
-      res.json(toResponse(raced));
-      return;
-    }
+
+      const fourPillars = profile.rows[0].pillars as FourPillars;
+      const birthDayStem = fourPillars.day.heavenlyStem;
+      const todayPillar = getDayPillarByKstDate(dateStr);
+      const seed = dateSeed(dateStr);
+
+      let content;
+      try {
+        content = getContent({ birthDayStem, todayDayStem: todayPillar.heavenlyStem, seed });
+      } catch {
+        return {
+          kind: 'error',
+          status: 422,
+          error: '사주 풀이 생성에 실패했습니다. 출생 정보를 다시 확인해 주세요.',
+        };
+      }
+
+      // 동시 요청 중복 방지: 충돌 시 아무것도 하지 않고, 먼저 발행된 행을 재조회
+      const inserted = await db.query(
+        `INSERT INTO public.daily_readings (user_id, date, topic, content, question, rationale, version)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
+         ON CONFLICT (user_id, date) DO NOTHING
+         RETURNING ${READING_COLUMNS}`,
+        [userId, dateStr, content.topic, content.text, content.question, content.reason, content.version]
+      );
+      if (inserted.rows[0]) return { kind: 'ok', status: 201, row: inserted.rows[0] };
+
+      const raced = await db.query(
+        `SELECT ${READING_COLUMNS} FROM public.daily_readings WHERE user_id = $1 AND date = $2`,
+        [userId, dateStr]
+      );
+      if (!raced.rows[0]) return { kind: 'error', status: 500, error: '카드 발행 충돌 처리 실패' };
+      return { kind: 'ok', status: 200, row: raced.rows[0] };
+    });
+  } catch {
     res.status(500).json({ error: '카드 발행 실패' });
     return;
   }
 
-  // 삽입 성공 — 저장된 행 반환
-  const { data: saved, error: savedErr } = await supabaseAdmin
-    .from('daily_readings')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('date', dateStr)
-    .single();
-
-  if (savedErr || !saved) {
-    res.status(500).json({ error: '발행 후 조회 실패' });
+  if (outcome.kind === 'error') {
+    res.status(outcome.status).json({ error: outcome.error });
     return;
   }
-
-  res.status(201).json(toResponse(saved));
+  res.status(outcome.status).json(toResponse(outcome.row));
 });
 
 function toResponse(row: Record<string, unknown>) {

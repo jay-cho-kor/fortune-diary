@@ -1,22 +1,27 @@
 import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { getFourPillars, BirthInput } from '../fortune/pillars';
-import { supabaseAdmin } from '../lib/supabase';
+import { withUser } from '../lib/db';
 
 const router = Router();
 
 router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
   const userId = req.userId!;
-  const { data, error } = await supabaseAdmin
-    .from('profiles')
-    .select('pillars, calculation_version, updated_at')
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (error) {
+  let data;
+  try {
+    data = await withUser(userId, async (db) => {
+      const { rows } = await db.query(
+        `SELECT pillars, calculation_version, to_json(updated_at) #>> '{}' AS updated_at
+           FROM public.profiles WHERE id = $1`,
+        [userId]
+      );
+      return rows[0] ?? null;
+    });
+  } catch {
     res.status(500).json({ error: '조회 실패' });
     return;
   }
+
   if (!data) {
     res.status(404).json({ error: '프로필 없음' });
     return;
@@ -66,11 +71,19 @@ router.put('/', async (req: AuthRequest, res: Response): Promise<void> => {
   }
 
   // 원본 생년월일시는 저장하지 않음 — 네 기둥과 버전만 저장
-  const { error } = await supabaseAdmin
-    .from('profiles')
-    .upsert({ id: userId, pillars, calculation_version: 'v1', updated_at: new Date().toISOString() });
-
-  if (error) {
+  try {
+    await withUser(userId, (db) =>
+      db.query(
+        `INSERT INTO public.profiles (id, pillars, calculation_version, updated_at)
+         VALUES ($1, $2::jsonb, 'v1', now())
+         ON CONFLICT (id) DO UPDATE
+           SET pillars = EXCLUDED.pillars,
+               calculation_version = EXCLUDED.calculation_version,
+               updated_at = EXCLUDED.updated_at`,
+        [userId, JSON.stringify(pillars)]
+      )
+    );
+  } catch {
     res.status(500).json({ error: '저장 실패' });
     return;
   }

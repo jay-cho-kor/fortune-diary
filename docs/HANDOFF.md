@@ -6,14 +6,14 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M7 보완 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트** |
+| 마지막 갱신 | 2026-12-18 · M7 보완 2 (S3 app_role 전환) 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2 · S3 app_role 전환·프론트 오류 문구·JSON 404** |
 | 진행 중 | 없음 |
 | 다음 모듈 | **M8 · 배포와 제출 준비** |
-| 검증 상태 | 단위 테스트 55/55 통과, 타입 오류 0, 빌드 성공. REVOKE 마이그레이션 적용 후 anon 직접 조회 차단 확인. |
+| 검증 상태 | 단위 테스트 55/55, DB 격리 테스트 8/8, API 회귀 50항목 0실패, 타입 오류 0, 빌드 성공(임시 복제본 `npm ci` 포함). 사용자 데이터 경로는 app_role+RLS. push 전 최종 검토 대기 |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
-| 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행. 로컬 Supabase: `supabase start` (fortune-diary 루트에서) |
+| 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트, `npm run test:db --workspace=back` 으로 DB 격리 테스트(로컬 Supabase 필요). 로컬 Supabase: `supabase start` (fortune-diary 루트에서). 백엔드에 `APP_DATABASE_URL` 필요(아래 'M7 보완 2' 참조) |
 | 막힌 점 | 없음 |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
 
@@ -47,8 +47,8 @@
 | Supabase 원격 프로젝트에 마이그레이션 적용 | M8에서 실시 |
 | Supabase Auth 복귀 주소 → 배포 URL | M8에서 설정 |
 | Render 배포 (front: static, back: web service) | M8에서 실시 |
-| 환경변수: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `PORT` (back), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (front) | .env.example 참고 |
-| DB 변경 없음 (스키마 그대로) | 로컬 마이그레이션 파일만 적용 |
+| 환경변수: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `APP_DATABASE_URL`, `PORT` (back), `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (front) | .env.example 참고. `APP_DATABASE_URL`은 'M7 보완 2'의 M8 할 일 참조 |
+| 원격 DB | 마이그레이션 3개 적용 후 app_role 비밀번호 설정 필요 |
 | README.md 작성 | M8에서 실시 |
 
 ## M6 · 7일 비교와 기록 삭제 결과
@@ -405,6 +405,7 @@ fortune-diary/
 | 2026-12-18 | M6 완료 | history.ts 신규, DELETE /api/reflections/:date, HistoryPage 전면 개편 | 4일·3.5점, 삭제 후 3일·4.0점, 카드 보존, 빈 화면, 계정 격리 모두 확인 | M7 |
 | 2026-12-18 | M7 완료 | 통합 점검 — 전체 흐름·API 보안·경계값·모바일·빌드 검증 | 단위 테스트 49/49, 타입 오류 0, 빌드 성공, 가로 넘침 0, API 격리 확인 | M7 보완 |
 | 2026-12-18 | M7 보완 완료 | review-a/b/c 계정 삭제, REVOKE 마이그레이션, Express 오류 처리기, 절입 경계 테스트 6개 추가, front/.env.example, supabase.ts 주석 수정 | 단위 테스트 55/55, 타입 오류 0, 빌드 성공, anon 직접 조회 차단 확인 | M8 |
+| 2026-12-18 | M7 보완 2 완료 | app_role LOGIN 마이그레이션, pg `withUser`로 라우트 4개 전환(service_role은 토큰 검증만), 프론트 네트워크·비JSON 오류 한국어 안내, 미등록 /api JSON 404, DB 격리 테스트 | 단위 55/55, DB 격리 8/8, API 회귀 50항목 0실패, tsc 0, 빌드·npm ci 성공, 360px 백엔드 중단 시 안내·입력 유지 후 재저장 1행 | push 전 최종 검토 |
 
 ## 종료할 때 남길 내용
 
@@ -429,6 +430,59 @@ fortune-diary/
 | 단위 테스트 | ✅ 55/55 통과 (기존 49 + 신규 절입 경계 6) |
 | 타입 오류 | ✅ front·back 모두 0건 |
 | 빌드 | ✅ dist/ 생성 성공 |
+
+## M7 보완 2 · S3 명세대로 구현 (app_role + RLS)
+
+### 변경 파일
+
+| 파일 | 내용 |
+| --- | --- |
+| `supabase/migrations/20261218130000_app_role_login.sql` | 신규. app_role LOGIN, `timezone=UTC`, daily_readings UPDATE·DELETE·TRUNCATE 회수(발행 후 불변), 정책을 `NULLIF(current_setting('app.current_user_id', true), '')::uuid`로 재작성(daily_readings는 SELECT·INSERT 정책만), 소유자·관리자·RLS 우회·상속 역할이면 실패하는 검사 |
+| `back/src/lib/db.ts` | 신규. `APP_DATABASE_URL`로 pg Pool, `withUser(userId, fn)`: 연결 하나 → BEGIN → `set_config('app.current_user_id', $1, true)` → fn → COMMIT, 오류 시 ROLLBACK, 항상 release(롤백 실패 연결은 폐기). DATE는 문자열로 받음 |
+| `back/src/routes/{profile,readings,reflections,history}.ts` | supabase-js → `withUser` + 매개변수화 SQL. 응답 형식·상태 코드·한국어 문구 유지. readings는 `INSERT … ON CONFLICT DO NOTHING RETURNING` 후 재조회. 타임스탬프는 `to_json(col) #>> '{}'`로 기존 Data API와 같은 형식. DB 오류는 try/catch로 500 JSON |
+| `back/src/lib/supabase.ts` | 주석: 토큰 검증 전용. DB 접근에 쓰지 않음 |
+| `back/src/index.ts` | 라우터 뒤·오류 처리기 앞에 미등록 `/api/*` → `404 {"error":"요청한 API를 찾을 수 없습니다"}` |
+| `back/.env.example` | `DATABASE_URL` 삭제, `APP_DATABASE_URL` 자리표시자 추가 |
+| `back/package.json` | `pg`, `@types/pg`, `test:db` 스크립트 |
+| `back/vitest.integration.config.ts`, `back/src/__integration__/isolation.int.ts` | 신규. DB 격리 테스트(기본 `npm test`에는 포함되지 않음) |
+| `front/src/lib/api.ts` | `fetch` 실패·비JSON·빈 응답 → "연결이 불안정해요. 잠시 후 다시 시도해 주세요." 서버의 `error` 문구와 `status`는 그대로 전달 |
+
+### 새 환경변수
+
+- `APP_DATABASE_URL` (back, 필수): `postgresql://app_role:<password>@<host>:<port>/postgres`. 실제 값은 Git 제외 `back/.env`에만 둔다. `DATABASE_URL`은 더 이상 쓰지 않는다.
+- `ADMIN_DATABASE_URL` (선택, 격리 테스트 전용): 테스트 사용자 생성·정리용 관리자 연결. 없으면 로컬 Supabase 기본값을 쓴다. 운영 서버에는 넣지 않는다.
+
+### 로컬 app_role 비밀번호 설정 절차 (값은 기록하지 않음)
+
+1. `supabase migration up` (fortune-diary 루트, 비파괴 적용. `db reset` 쓰지 않음)
+2. 무작위 비밀번호를 만들어 셸 변수에만 둔다: `PW=$(node -e "process.stdout.write(require('crypto').randomBytes(24).toString('hex'))")`
+3. `printf "ALTER ROLE app_role WITH PASSWORD '%s';\n" "$PW" | docker exec -i supabase_db_fortune-diary psql -U postgres -d postgres -q`
+4. `back/.env`에 `APP_DATABASE_URL=postgresql://app_role:$PW@127.0.0.1:54322/postgres` 한 줄을 추가하고 `unset PW`
+5. 확인: `npm run test:db --workspace=back`
+
+### 테스트 명령과 결과 (2026-12-18)
+
+| 명령 | 결과 |
+| --- | --- |
+| `npx tsc --noEmit` (back, front) | ✅ 0건 |
+| `npm test --workspace=back` | ✅ 55/55 |
+| `npm run test:db --workspace=back` | ✅ 8/8 — 역할 속성, `max: 1` 같은 pid A→B 재사용 시 B에게 A 0행, B의 A 행 수정·삭제 0건·A 명의 INSERT 42501, 소유자도 카드 수정·삭제 42501, 트랜잭션 오류 뒤 설정 빈 값·0행, 설정 없음/빈 값 조회 0행·쓰기 42501, 빈 userId 거부 |
+| `npm run build` | ✅ |
+| 임시 복제본(`git ls-files`, .env 없음)에서 `npm ci` → tsc·단위 테스트·build | ✅ |
+| API 회귀(`PORT=3101 node dist/index.js`, 가상 `review-*@example.com` 계정, 종료 후 삭제) | ✅ 50항목 0실패: 8개 경로 무토큰·가짜 토큰 401, E2 422 8종·윤일 0시 200, E5 동시 10건 1행·같은 카드, E6 카드 유지, E7 422 7종·점수만 저장·200자 수정 1행, E8 409, S2 A·B 격리·B 삭제가 A에 영향 없음, E10 3.5→4.0·카드 유지·빈 계정 0건/null, Data API anon 401·로그인 403, 잘못된 JSON 400 JSON, 미등록 /api 404 JSON, 서버 로그에 토큰·메모·생년월일 없음. 서버 실행 중 `pg_stat_activity` 접속 사용자 app_role |
+| 브라우저 360px(임시 Vite 5180→3101) | ✅ 백엔드 중단 후 저장 → "연결이 불안정해요. 잠시 후 다시 시도해 주세요.", 점수·기분·메모 유지, 가로 넘침 없음. 백엔드 재기동 후 저장 → reflections 1행. 테스트 계정 삭제 |
+
+### M8에서 원격 Supabase·Render에 할 일
+
+1. 원격에 마이그레이션 3개 적용(`supabase db push`, 승인 범위 확인 후).
+2. 원격 SQL 편집기 또는 psql에서 `ALTER ROLE app_role WITH PASSWORD '<새 무작위 값>';` — 값은 채팅·Git·로그에 남기지 않는다. 적용 후 `select rolcanlogin, rolsuper, rolbypassrls from pg_roles where rolname='app_role'`이 t·f·f인지 확인.
+3. Render 백엔드에 `APP_DATABASE_URL` 설정. Supavisor 풀러 **트랜잭션 모드**(포트 6543, 사용자명 `app_role.<project-ref>`) 사용 가능 — `withUser`가 요청마다 한 트랜잭션 안에서만 `set_config(…, true)`를 쓰므로 트랜잭션 모드와 맞는다. pg는 이름 있는 prepared statement를 쓰지 않는다. 필요하면 SSL 옵션(`?sslmode=require`)을 붙인다.
+4. 배포 후 API 회귀(무토큰 401, A·B 격리, Data API 직접 접근 401/403)를 공개 주소에서 다시 확인하고 체크리스트 S3 배포 칸에 근거를 적는다.
+
+### 남은 문제
+
+- 기술명세서 6절 3항의 "개인 테이블은 Data API에 노출하지 않는 스키마에 둔다"는 아직 `public` 스키마 + 권한 REVOKE로 대체되어 있다(Data API 직접 접근은 401/403으로 차단 확인). 전용 스키마로 옮길지는 push 전 검토 세션에서 판단.
+- CORS `localhost:5173` 하드코딩은 M8 범위.
 
 ## 다음 세션 프롬프트
 

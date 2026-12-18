@@ -1,6 +1,6 @@
 import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
-import { supabaseAdmin } from '../lib/supabase';
+import { withUser } from '../lib/db';
 
 const router = Router();
 
@@ -18,30 +18,31 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
     dates.push(getKstDateStr(i));
   }
 
-  const [readingsResult, reflectionsResult] = await Promise.all([
-    supabaseAdmin
-      .from('daily_readings')
-      .select('date, topic, content, question')
-      .eq('user_id', userId)
-      .in('date', dates),
-    supabaseAdmin
-      .from('reflections')
-      .select('date, feeling_score, mood, memo, updated_at')
-      .eq('user_id', userId)
-      .in('date', dates),
-  ]);
-
-  if (readingsResult.error || reflectionsResult.error) {
+  let readings: Record<string, unknown>[];
+  let reflections: Record<string, unknown>[];
+  try {
+    [readings, reflections] = await withUser(userId, async (db) => {
+      const r1 = await db.query(
+        `SELECT date, topic, content, question
+           FROM public.daily_readings
+          WHERE user_id = $1 AND date = ANY($2::date[])`,
+        [userId, dates]
+      );
+      const r2 = await db.query(
+        `SELECT date, feeling_score, mood, memo, to_json(updated_at) #>> '{}' AS updated_at
+           FROM public.reflections
+          WHERE user_id = $1 AND date = ANY($2::date[])`,
+        [userId, dates]
+      );
+      return [r1.rows, r2.rows];
+    });
+  } catch {
     res.status(500).json({ error: '조회 실패' });
     return;
   }
 
-  const readingMap = new Map(
-    (readingsResult.data ?? []).map((r) => [r.date as string, r])
-  );
-  const reflectionMap = new Map(
-    (reflectionsResult.data ?? []).map((r) => [r.date as string, r])
-  );
+  const readingMap = new Map(readings.map((r) => [r.date as string, r]));
+  const reflectionMap = new Map(reflections.map((r) => [r.date as string, r]));
 
   const days = dates.map((date) => {
     const reading = readingMap.get(date) ?? null;
@@ -56,7 +57,11 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
       date,
       status,
       reading: reading
-        ? { topic: reading.topic, content: reading.content, question: reading.question }
+        ? {
+            topic: reading.topic as string,
+            content: reading.content as string,
+            question: reading.question as string,
+          }
         : null,
       reflection: reflection
         ? {
