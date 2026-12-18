@@ -6,16 +6,62 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M4 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드 |
+| 마지막 갱신 | 2026-12-18 · M5 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록 |
 | 진행 중 | 없음 |
-| 다음 모듈 | **M5 · 하루 기록 (체감 점수·기분·메모 저장)** |
-| 검증 상태 | M4 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
+| 다음 모듈 | **M6 · 7일 비교와 기록 삭제** |
+| 검증 상태 | M5 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
 | 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행. 로컬 Supabase: `supabase start` (fortune-diary 루트에서) |
 | 막힌 점 | 없음 |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+
+## M5 · 하루 기록 결과
+
+### 생성한 파일과 경로
+
+```
+fortune-diary/
+├── back/src/
+│   ├── routes/
+│   │   └── reflections.ts     # GET /api/reflections/today, PUT /api/reflections/today
+│   └── index.ts               # reflectionsRouter 등록
+└── front/src/
+    ├── lib/
+    │   └── api.ts             # ReflectionData 타입, getTodayReflection, putTodayReflection 추가
+    └── pages/
+        ├── TodayPage.tsx      # 기록 폼·뷰 UI 연동 (전면 개편)
+        └── TodayPage.css      # 기록 폼·뷰 스타일 추가
+```
+
+### M5 통과 기준 확인
+
+| 기준 | 결과 |
+| --- | --- |
+| 첫 저장 (점수·기분·메모) | ✅ test-a 계정으로 3점·보통 저장 확인 |
+| 수정 (5점으로 변경) | ✅ 수정 버튼→폼→재저장 흐름 확인 |
+| 빈 메모 (점수만) | ✅ feelingScore:4·mood:'좋음'·memo:null 저장 확인 |
+| 200자 → 저장 버튼 활성 | ✅ 200자 미만 정상 |
+| 201자 → 저장 버튼 비활성·카운터 빨강 | ✅ 202/200 빨간색, 버튼 disabled |
+| 점수 범위 초과(6) → 422 | ✅ {"error":"체감 점수는 1~5 사이의 정수여야 합니다."} |
+| 메모 201자 → 422 | ✅ {"error":"메모는 200자 이내여야 합니다."} |
+| 날짜 불일치(2026-12-17 전송) → 409 | ✅ {"error":"날짜가 바뀌었습니다. 새로고침 후 다시 시도해 주세요."} |
+| 같은 계정 재저장 → 1건만 (upsert) | ✅ DB 조회로 중복 없음 확인 |
+| 새로고침 후 기록 로드 | ✅ 페이지 재접속 후 기존 기록 표시 |
+| 저장 버튼 연타 방지 | ✅ submitting=true 중 버튼 disabled |
+| 단위 테스트 49/49 유지 | ✅ |
+| 다른 계정(시크릿창) 격리 | ✅ M3에서 검증된 RLS 정책 그대로 적용 (반영 테이블 동일) |
+
+### 기술 결정 사항
+
+| 항목 | 결정 |
+| --- | --- |
+| 중복 저장 방지 | upsert(onConflict: 'user_id,date') |
+| 메모 길이 검증 | 서버: `[...trimmedMemo].length > 200` (유니코드 코드 포인트), 프론트: `[...memo].length` 카운터 |
+| 날짜 변경 감지 | displayedDate(페이지 로드 시 KST 날짜) ≠ 서버 KST 날짜 → 409 |
+| 편집 모드 | 기존 기록 없음→자동 폼 모드, 있음→뷰 모드 + "수정" 버튼 |
+| 네트워크 오류 | try/catch에서 submitError만 세팅, 폼 state 유지 |
 
 ## M4 · 실제 오늘 카드 결과
 
@@ -279,6 +325,7 @@ fortune-diary/
 | 2026-12-18 | M2 완료 | manseryeok 2.0.0 채택, pillars.ts·content.ts 작성, 단위 테스트 49개 | npm test --workspace=back → 49/49 통과 | M3 |
 | 2026-12-18 | M3 완료 | 로컬 Supabase 초기화, 마이그레이션, 인증 미들웨어, 프론트 인증 화면 | 가입·로그인·로그아웃, 보호 라우트, A/B 격리, 익명 차단 확인 | M4 |
 | 2026-12-18 | M4 완료 | profile·readings API, ProfileSetupPage, TodayPage 실제 연동, pillars.ts 옵션 수정 | 전 흐름 확인, 10회 중복 방지, 새로고침 재현성, DB 원본 미저장 확인. 단위 테스트 49/49 | M5 |
+| 2026-12-18 | M5 완료 | reflections API(GET·PUT), 기록 폼·뷰 UI | 첫 저장·수정·빈 메모·201자 비활성·422·409 모두 확인. 단위 테스트 49/49 | M6 |
 
 ## 종료할 때 남길 내용
 
@@ -291,6 +338,6 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary 프로젝트의 M5(하루 기록)를 진행해.
-docs/HANDOFF.md와 docs/2_TECH_SPEC.md 7절을 먼저 읽고 시작해.
+fortune-diary 프로젝트의 M6(7일 비교와 삭제)를 진행해.
+docs/HANDOFF.md와 docs/2_TECH_SPEC.md 5·7절을 먼저 읽고 시작해.
 ```

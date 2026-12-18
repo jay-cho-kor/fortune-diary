@@ -43,10 +43,26 @@ export interface ReadingData {
   published_at: string;
 }
 
+export interface ReflectionData {
+  date: string;
+  feelingScore: number;
+  mood: string | null;
+  memo: string | null;
+  updatedAt: string;
+}
+
 export const api = {
   getProfile: () => apiFetch<ProfileData>('/api/profile'),
   putProfile: (body: { year: number; month: number; day: number; hour: number; minute: number }) =>
     apiFetch<ProfileData>('/api/profile', { method: 'PUT', body: JSON.stringify(body) }),
   getTodayReading: () =>
     apiFetch<ReadingData>('/api/readings/today', { method: 'POST' }),
+  getTodayReflection: () =>
+    apiFetch<ReflectionData>('/api/reflections/today'),
+  putTodayReflection: (body: {
+    displayedDate: string;
+    feelingScore: number;
+    mood: string | null;
+    memo: string;
+  }) => apiFetch<ReflectionData>('/api/reflections/today', { method: 'PUT', body: JSON.stringify(body) }),
 };
