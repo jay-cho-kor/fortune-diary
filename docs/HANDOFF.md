@@ -6,16 +6,63 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M1 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면 |
+| 마지막 갱신 | 2026-12-18 · M2 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙 |
 | 진행 중 | 없음 |
-| 다음 모듈 | **M2 · 사주 계산과 콘텐츠 규칙** |
-| 검증 상태 | M1 통과 기준 전부 확인. Supabase 미연결, 배포 미실시 |
+| 다음 모듈 | **M3 · 회원가입, 로그인, DB 격리** |
+| 검증 상태 | M2 테스트 49/49 통과. Supabase 미연결, 배포 미실시 |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
-| 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행 |
+| 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행 |
 | 막힌 점 | 없음 |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+
+## M2 · 사주 계산과 콘텐츠 규칙 결과
+
+### 채택한 패키지
+
+| 항목 | 내용 |
+| --- | --- |
+| 패키지 | manseryeok 2.0.0 (MIT 라이선스) |
+| npm 등록 | 2026-06-11, 최신 버전 |
+| 저장소 | github.com/yhj1024/manseryeok |
+| 채택 옵션 | `isLunar: false`, `useTrueSolarTime: false`, `midnightBirthMethod: 'midnight'` |
+| 고정 근거 | 기술명세 검증 케이스(을축·병인·정묘)와 패키지 회귀값(계유·임자) 모두 일치 |
+
+### 생성한 파일과 경로
+
+```
+back/
+├── package.json                 # test: "vitest run" 추가, manseryeok 의존성 추가
+└── src/
+    └── fortune/
+        ├── pillars.ts           # 생년월일시 → 네 기둥, getDayPillarByKstDate
+        ├── content.ts           # 오행 관계 → 주제·풀이·질문 반환 (v1)
+        └── __tests__/
+            ├── pillars.test.ts  # 일주·자정·시지 경계, 패키지 회귀 검증 (22개)
+            └── content.test.ts  # 오행 배정, 25조합 유일성, 재현성, 반복 방지 (27개)
+```
+
+### M2 통과 기준 확인
+
+| 기준 | 결과 |
+| --- | --- |
+| 2026-12-17/18/19 각 12시 KST 일주: 을축·병인·정묘 | ✅ |
+| 자정 경계: 2026-12-18 23:59 → 2026-12-19 00:00 일주 변화 | ✅ 병인→정묘 |
+| 시지 경계: 같은 날 00:59 → 01:00 자→축 | ✅ |
+| 25가지 오행 조합 각각 하나의 주제에만 속하는지 | ✅ |
+| 같은 입력에 같은 풀이 (재현성) | ✅ |
+| 계산 함수 인증·DB 없이 독립 호출 | ✅ |
+| 비밀값·실제 생년월일시 테스트·Git 미포함 | ✅ 가상 날짜만 사용 |
+| 테스트 전부 통과 | ✅ 49/49 |
+
+### 콘텐츠 규칙 (v1)
+
+- 오행 배정: 갑·을=목, 병·정=화, 무·기=토, 경·신=금, 임·계=수
+- 생 순환: 목→화→토→금→수→목
+- 극 순환: 목→토→수→화→금→목
+- 주제: 같은 오행=관계, 내가 생=표현, 내가 극=일상 정리, 나를 극=집중, 나를 생=배움
+- 각 주제 3쌍의 풀이·질문 준비. seed 기반 재현성, prevText 반복 방지 구현
 
 ## M1 · 로컬 첫 화면 결과
 
@@ -99,6 +146,8 @@ fortune-diary/
 | 로컬 Supabase vs 원격 개발 | **로컬 Supabase 우선** | Docker 실행 중. 원격은 M8에서 확인 |
 | 화면 라우팅 방식 | react-router-dom v7 (BrowserRouter) | Vite SPA 표준. 하단 탭 nav |
 | 예시 데이터 위치 | 프론트 상수 (props 없음) | M1에서 DB 연결 없음을 명확히 |
+| 사주 패키지 | manseryeok 2.0.0 (MIT) | 검증 케이스 전부 일치. useTrueSolarTime:false, midnightBirthMethod:'midnight' |
+| 테스트 도구 | vitest | TypeScript 네이티브 지원, 설정 최소화 |
 
 ## 작업 이력
 
@@ -107,6 +156,7 @@ fortune-diary/
 | 2026-12-18 | 문서 준비 | 제품·기술·작업·검증 기준 작성 | 제품 테스트 미실시 | M0 |
 | 2026-12-18 | M0 완료 | 환경 점검, 결정 사항 확정, HANDOFF.md 갱신 | Node v24/npm v11/Git/Docker 확인. Supabase CLI·MCP 미연결 확인. | M1 |
 | 2026-12-18 | M1 완료 | Git 초기화, front/back 뼈대, 오늘·기록 화면, /health | npm run dev 기동, /health, 양화면 모바일 확인 | M2 |
+| 2026-12-18 | M2 완료 | manseryeok 2.0.0 채택, pillars.ts·content.ts 작성, 단위 테스트 49개 | npm test --workspace=back → 49/49 통과 | M3 |
 
 ## 종료할 때 남길 내용
 
@@ -119,6 +169,6 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary 프로젝트의 M2(사주 계산과 콘텐츠 규칙)를 진행해.
-docs/HANDOFF.md와 docs/2_TECH_SPEC.md 3·4절을 먼저 읽고 시작해.
+fortune-diary 프로젝트의 M3(회원가입, 로그인, DB 격리)를 진행해.
+docs/HANDOFF.md와 docs/2_TECH_SPEC.md 5·6절을 먼저 읽고 시작해.
 ```

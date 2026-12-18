@@ -5,17 +5,22 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "cors": "^2.8.5",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "manseryeok": "^2.0.0"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/node": "^22.10.2",
+    "@vitest/runner": "^4.1.11",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^5.7.2"
+    "tsx": "^4.23.16",
+    "typescript": "^5.7.2",
+    "vitest": "^5.1.2"
   }
 }
