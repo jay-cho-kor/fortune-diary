@@ -6,16 +6,61 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-18 · M3 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리 |
+| 마지막 갱신 | 2026-12-18 · M4 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드 |
 | 진행 중 | 없음 |
-| 다음 모듈 | **M4 · 실제 오늘 카드** |
-| 검증 상태 | M3 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
+| 다음 모듈 | **M5 · 하루 기록 (체감 점수·기분·메모 저장)** |
+| 검증 상태 | M4 통과 조건 전부 확인. 로컬 Supabase 실행 중. 배포 미실시 |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
 | 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트 실행. 로컬 Supabase: `supabase start` (fortune-diary 루트에서) |
 | 막힌 점 | 없음 |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참조 |
+
+## M4 · 실제 오늘 카드 결과
+
+### 생성한 파일과 경로
+
+```
+fortune-diary/
+├── back/src/
+│   ├── routes/
+│   │   ├── profile.ts        # GET /api/profile, PUT /api/profile
+│   │   └── readings.ts       # POST /api/readings/today
+│   ├── index.ts              # 위 라우터 연결
+│   └── fortune/
+│       └── pillars.ts        # useTrueSolarTime→제거, midnightBirthMethod→dayBoundary 수정 (타입 호환)
+└── front/src/
+    ├── lib/
+    │   └── api.ts            # apiFetch 헬퍼, getProfile/putProfile/getTodayReading
+    ├── pages/
+    │   ├── ProfileSetupPage.tsx   # 출생 정보 입력 화면 (경고 문구 포함)
+    │   ├── ProfileSetupPage.css
+    │   ├── TodayPage.tsx          # 실제 API 연동, 예시 배지 제거
+    │   └── TodayPage.css          # card-loading, card-error 추가
+    └── App.tsx               # 로그인 후 프로필 존재 여부 분기
+```
+
+### M4 통과 기준 확인
+
+| 기준 | 결과 |
+| --- | --- |
+| 로그인 → 출생 정보 입력 → 네 기둥 계산 → 오늘 카드 표시 (실제 데이터) | ✅ 가상 계정 test-a로 전 흐름 확인 |
+| 같은 계정에서 오늘 카드 10회 요청 시 daily_readings에 1행만 생성 | ✅ 브라우저 Promise.all(10회) → DB 1행 확인 |
+| 새로고침 후 풀이가 같음 (저장된 카드 재사용) | ✅ F5 후 "집중" 카드 동일 |
+| 계산 실패 시 예시 카드 미표시 (오류 메시지만) | ✅ 오류 시 card-error 섹션만 렌더 |
+| DB와 로그에 원본 생년월일시 없음 | ✅ profiles에 pillars JSONB만, 날짜 없음 확인 |
+| 단위 테스트 49/49 유지 | ✅ (pillars.ts 옵션명 수정 후 재통과) |
+| "양력·한국 표준시 기준" 안내 문구 포함 | ✅ ProfileSetupPage 상단 |
+
+### 기술 결정 사항
+
+| 항목 | 결정 |
+| --- | --- |
+| 중복 발행 방지 | INSERT 후 error.code === '23505'(고유 키 충돌) 시 기존 행 재조회 반환 |
+| DB 접근 방식 | M3 방식 유지: service_role 클라이언트 + user_id 명시 필터링 |
+| manseryeok 옵션 호환 | `useTrueSolarTime`/`midnightBirthMethod` → `dayBoundary: 'midnight'`으로 수정. `trueSolarTime` 미지정 시 보정 없음(기본값). 49개 테스트 모두 통과 |
+| KST 날짜 계산 | 서버 UTC + 9h 오프셋으로 YYYY-MM-DD 계산 |
 
 ## M3 · 회원가입, 로그인, DB 격리 결과
 
@@ -233,6 +278,7 @@ fortune-diary/
 | 2026-12-18 | M1 완료 | Git 초기화, front/back 뼈대, 오늘·기록 화면, /health | npm run dev 기동, /health, 양화면 모바일 확인 | M2 |
 | 2026-12-18 | M2 완료 | manseryeok 2.0.0 채택, pillars.ts·content.ts 작성, 단위 테스트 49개 | npm test --workspace=back → 49/49 통과 | M3 |
 | 2026-12-18 | M3 완료 | 로컬 Supabase 초기화, 마이그레이션, 인증 미들웨어, 프론트 인증 화면 | 가입·로그인·로그아웃, 보호 라우트, A/B 격리, 익명 차단 확인 | M4 |
+| 2026-12-18 | M4 완료 | profile·readings API, ProfileSetupPage, TodayPage 실제 연동, pillars.ts 옵션 수정 | 전 흐름 확인, 10회 중복 방지, 새로고침 재현성, DB 원본 미저장 확인. 단위 테스트 49/49 | M5 |
 
 ## 종료할 때 남길 내용
 
@@ -245,6 +291,6 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary 프로젝트의 M4(실제 오늘 카드)를 진행해.
+fortune-diary 프로젝트의 M5(하루 기록)를 진행해.
 docs/HANDOFF.md와 docs/2_TECH_SPEC.md 7절을 먼저 읽고 시작해.
 ```

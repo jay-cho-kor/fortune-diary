@@ -1,0 +1,52 @@
+import { supabase } from './supabase';
+
+async function getAuthHeader(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new Error('인증 세션 없음');
+  return `Bearer ${token}`;
+}
+
+async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const authorization = await getAuthHeader();
+  const res = await fetch(path, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      authorization,
+      ...(options.headers ?? {}),
+    },
+  });
+  const json = await res.json();
+  if (!res.ok) throw Object.assign(new Error(json.error ?? '요청 실패'), { status: res.status, body: json });
+  return json as T;
+}
+
+export interface ProfileData {
+  pillars: {
+    year: { heavenlyStem: string; earthlyBranch: string };
+    month: { heavenlyStem: string; earthlyBranch: string };
+    day: { heavenlyStem: string; earthlyBranch: string };
+    hour: { heavenlyStem: string; earthlyBranch: string };
+  };
+  calculation_version: string;
+  updated_at: string;
+}
+
+export interface ReadingData {
+  date: string;
+  topic: string;
+  content: string;
+  question: string;
+  rationale: string;
+  version: string;
+  published_at: string;
+}
+
+export const api = {
+  getProfile: () => apiFetch<ProfileData>('/api/profile'),
+  putProfile: (body: { year: number; month: number; day: number; hour: number; minute: number }) =>
+    apiFetch<ProfileData>('/api/profile', { method: 'PUT', body: JSON.stringify(body) }),
+  getTodayReading: () =>
+    apiFetch<ReadingData>('/api/readings/today', { method: 'POST' }),
+};

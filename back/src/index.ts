@@ -2,6 +2,8 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import { requireAuth, AuthRequest } from './middleware/auth';
+import profileRouter from './routes/profile';
+import readingsRouter from './routes/readings';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -19,6 +21,9 @@ app.use('/api', requireAuth);
 app.get('/api/ping', (req: AuthRequest, res) => {
   res.json({ userId: req.userId });
 });
+
+app.use('/api/profile', profileRouter);
+app.use('/api/readings', readingsRouter);
 
 app.listen(PORT, () => {
   console.log(`back server running on http://localhost:${PORT}`);

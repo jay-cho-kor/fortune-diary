@@ -32,8 +32,7 @@ export function getFourPillars(birth: BirthInput): FourPillars {
     hour: birth.hour,
     minute: birth.minute,
     isLunar: false,
-    useTrueSolarTime: false,
-    midnightBirthMethod: 'midnight',
+    dayBoundary: 'midnight',
   });
 
   return {
@@ -62,8 +61,7 @@ export function getDayPillarByKstDate(kstDateStr: string): Pillar {
     hour: 12,
     minute: 0,
     isLunar: false,
-    useTrueSolarTime: false,
-    midnightBirthMethod: 'midnight',
+    dayBoundary: 'midnight',
   });
   return { heavenlyStem: result.day.heavenlyStem, earthlyBranch: result.day.earthlyBranch };
 }

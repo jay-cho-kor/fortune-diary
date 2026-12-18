@@ -1,10 +1,9 @@
+import { useState, useEffect } from 'react';
+import { api, ReadingData } from '../lib/api';
 import './TodayPage.css';
 
-const today = new Date().toLocaleDateString('ko-KR', {
-  year: 'numeric',
-  month: 'long',
-  day: 'numeric',
-  weekday: 'short',
+const todayLabel = new Date().toLocaleDateString('ko-KR', {
+  year: 'numeric', month: 'long', day: 'numeric', weekday: 'short',
 });
 
 interface Props {
@@ -12,39 +11,66 @@ interface Props {
 }
 
 export default function TodayPage({ onSignOut }: Props) {
+  const [reading, setReading] = useState<ReadingData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError('');
+    api.getTodayReading()
+      .then(data => { if (!cancelled) setReading(data); })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const msg = err instanceof Error ? err.message : '카드를 불러오지 못했습니다';
+          setError(msg);
+        }
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, []);
+
   return (
     <main className="today-page">
       <header className="today-header">
         <h1 className="app-title">운의 기록</h1>
         <div className="header-row">
-          <p className="today-date">{today}</p>
+          <p className="today-date">{todayLabel}</p>
           {onSignOut && (
-            <button className="signout-btn" type="button" onClick={onSignOut}>
-              로그아웃
-            </button>
+            <button className="signout-btn" type="button" onClick={onSignOut}>로그아웃</button>
           )}
         </div>
       </header>
 
-      <section className="today-card example-card" aria-label="오늘의 운세 (예시)">
-        <div className="example-badge">예시</div>
-        <div className="card-topic">표현</div>
-        <p className="card-text">
-          마음에 두던 생각을 글이나 말로 꺼내기 좋은 날이에요.
-        </p>
-        <div className="card-divider" />
-        <p className="card-question">꺼내 보니 달라진 생각이 있었나요?</p>
-        <details className="card-reason">
-          <summary>왜 이 주제인가요?</summary>
-          <p>출생 일간(예시)과 오늘 일간의 오행 관계를 적용했어요. 사주를 등록하면 실제로 확인하세요.</p>
-        </details>
-      </section>
+      {loading && (
+        <div className="card-loading">카드를 불러오는 중…</div>
+      )}
 
-      <section className="record-section">
-        <button className="record-btn" type="button">
-          오늘 기록하기
-        </button>
-      </section>
+      {!loading && error && (
+        <div className="card-error" role="alert">
+          <p>{error}</p>
+        </div>
+      )}
+
+      {!loading && !error && reading && (
+        <section className="today-card" aria-label="오늘의 운세">
+          <div className="card-topic">{reading.topic}</div>
+          <p className="card-text">{reading.content}</p>
+          <div className="card-divider" />
+          <p className="card-question">{reading.question}</p>
+          <details className="card-reason">
+            <summary>왜 이 주제인가요?</summary>
+            <p>{reading.rationale}</p>
+          </details>
+        </section>
+      )}
+
+      {!loading && !error && reading && (
+        <section className="record-section">
+          <button className="record-btn" type="button">오늘 기록하기</button>
+        </section>
+      )}
     </main>
   );
 }

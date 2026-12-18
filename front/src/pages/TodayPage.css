@@ -119,3 +119,20 @@
   border-radius: 12px;
   letter-spacing: -0.2px;
 }
+
+.card-loading {
+  text-align: center;
+  color: #aaa;
+  font-size: 14px;
+  padding: 40px 0;
+}
+
+.card-error {
+  background: #fff5f5;
+  border: 1px solid #f5c6c6;
+  border-radius: 12px;
+  padding: 16px;
+  color: #c0392b;
+  font-size: 14px;
+  line-height: 1.6;
+}
