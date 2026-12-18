@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import { requireAuth, AuthRequest } from './middleware/auth';
@@ -9,8 +10,9 @@ import historyRouter from './routes/history';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
+const CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
 
-app.use(cors({ origin: 'http://localhost:5173' }));
+app.use(cors({ origin: CORS_ORIGIN }));
 app.use(express.json());
 
 app.get('/health', (_req, res) => {
@@ -39,6 +41,15 @@ app.use((err: { status?: number; message?: string }, _req: express.Request, res:
   res.status(err.status ?? 500).json({ error: '요청을 처리할 수 없습니다' });
 });
 
-app.listen(PORT, () => {
-  console.log(`back server running on http://localhost:${PORT}`);
+// 프론트 빌드 결과 정적 파일 서빙 (배포용)
+const distPath = path.join(__dirname, '..', '..', 'front', 'dist');
+app.use(express.static(distPath));
+
+// SPA 새로고침 — /api가 아닌 경로는 index.html로
+app.get('*', (_req, res) => {
+  res.sendFile(path.join(distPath, 'index.html'));
+});
+
+app.listen(Number(PORT), '0.0.0.0', () => {
+  console.log(`back server running on port ${PORT}`);
 });
