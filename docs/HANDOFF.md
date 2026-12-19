@@ -6,10 +6,10 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-19 · 출생 정보 수정('내 정보' 화면) 로컬 완료 — 로컬 커밋만, push 안 함 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2**, **M8 · 배포와 제출 준비**(배포 직후 DB 연결 실패 → M8 보완에서 수정), **M8 보완 · 배포 DB 연결 수정**, **출생 정보 수정('내 정보' 화면, 로컬)** |
+| 마지막 갱신 | 2026-12-19 · 계정 삭제(내 정보 → 계정 삭제, `DELETE /api/account`) 로컬 완료 — 로컬 커밋만, push 안 함 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2**, **M8 · 배포와 제출 준비**(배포 직후 DB 연결 실패 → M8 보완에서 수정), **M8 보완 · 배포 DB 연결 수정**, **출생 정보 수정('내 정보' 화면, 로컬)**, **계정 삭제(로컬)** |
 | 진행 중 | 없음 |
-| 다음 모듈 | 출생 정보 수정 검토·push(사용자 승인) → '내 정보'에 계정 삭제 추가. 남은 점검: D4 재배포 후 유지, S2 배포 A·B 격리 |
+| 다음 모듈 | 출생 정보 수정·계정 삭제 검토 → push(사용자 승인, 마이그레이션 없음) → 배포에서 계정 삭제 확인. 남은 점검: D4 재배포 후 유지, S2 배포 A·B 격리 |
 | 검증 상태 | 배포 주소에서 Google 로그인 계정으로 출생 정보(가상값) → 오늘 카드 → 점수·기분·메모 저장 → 수정 → 기록 화면 → 삭제 → 새로고침 유지 → 로그아웃 후 뒤로 가기 확인(2026-12-19, 7febdec). 360px 가로 넘침 없음. 재배포 후 유지(D4)·배포 A·B 격리(S2)는 미실시. |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
@@ -17,6 +17,42 @@
 | 배포 주소 | **https://fortune-diary.onrender.com** (Render Free, Virginia US East) |
 | 막힌 점 | 없음. Render 자동 배포가 push에 반응하지 않아 Manual Deploy로 반영함(Auto-Deploy 설정 확인 필요) |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참고 |
+
+## 계정 삭제 결과 (2026-12-19, 로컬)
+
+로컬 커밋만 했다. **push하지 않았다**(push하면 Render 배포). **새 마이그레이션은 없다** — 원격 Supabase에 적용할 것이 없다.
+
+### daily_readings 삭제 방식과 근거
+
+- 선택: **(a) `auth.users` 삭제의 FK `ON DELETE CASCADE`에 의존**. `SECURITY DEFINER` 함수는 만들지 않았고 app_role 권한도 바꾸지 않았다(app_role은 여전히 daily_readings에 SELECT·INSERT만).
+- 근거: M3 마이그레이션(`20261218000000_m3_auth_tables.sql`)에서 `profiles.id`·`daily_readings.user_id`·`reflections.user_id`가 모두 `REFERENCES auth.users(id) ON DELETE CASCADE`다. Supabase `auth.admin.deleteUser(id)`(기본 `shouldSoftDelete=false`)는 `auth.users` 행을 실제로 지우므로 세 테이블과 `auth.identities`·`auth.sessions`가 함께 지워진다. `reflections → daily_readings` FK는 CASCADE가 아니지만 reflections를 먼저(그리고 CASCADE로도) 지우므로 충돌하지 않는다. 통합 테스트·브라우저 흐름에서 모두 0행을 확인했다.
+- 원격도 같은 M3 마이그레이션으로 만들어졌으므로 그대로 동작해야 한다. 배포 후 확인 쿼리(SQL Editor, 값은 가상 계정 ID): `SELECT (SELECT count(*) FROM public.profiles WHERE id=$1),(SELECT count(*) FROM public.daily_readings WHERE user_id=$1),(SELECT count(*) FROM public.reflections WHERE user_id=$1),(SELECT count(*) FROM auth.users WHERE id=$1);` → 모두 0. FK 정의 확인: `SELECT conrelid::regclass, confdeltype FROM pg_constraint WHERE confrelid='auth.users'::regclass AND connamespace='public'::regnamespace;` → 세 행 모두 `c`.
+
+### 변경
+
+| 파일 | 내용 |
+| --- | --- |
+| `back/src/routes/account.ts` (신규) | `DELETE /api/account`. 본문 `{"confirm":"계정 삭제"}`가 정확히 아니면 400. ① `withUser()`(app_role+RLS) 트랜잭션에서 본인 reflections → profiles 삭제 ② `supabaseAdmin.auth.admin.deleteUser(userId)`. ②가 실패하면 `logError('DELETE /api/account (auth)')` 후 500. Auth 사용자가 이미 없으면(404·`user_not_found`) 성공으로 본다. `createAccountRouter(deleteAuthUser)`로 Auth 삭제 구현을 바꿔 넣을 수 있다(테스트용) |
+| `back/src/index.ts` | `/api/account` 연결(requireAuth 뒤) |
+| `back/src/lib/supabase.ts` | 주석: service_role 용도는 토큰 검증과 계정 삭제 때 본인 Auth 사용자 삭제 두 가지 |
+| `back/src/__integration__/account-delete.int.ts` (신규) | 로컬 Auth admin API로 가상 사용자 A·B·C 생성, 실제 profile·readings·reflections·account 라우터 사용(인증만 'auth.users에 없으면 401' 대역). 5건: 확인 문구 없음·다름 400·0행 삭제 / A 삭제 후 A의 세 테이블·auth.users·auth.identities 0, B 행 내용 동일(S2) / 삭제 후 재호출 401·Auth 삭제 미호출 / Auth 삭제 실패 → 500(profiles·reflections 0, 카드·Auth 남음) → 재호출 200·모두 0 / Auth 사용자 이미 없음 → 200 |
+| `front/src/pages/MyInfoPage.tsx`·`.css` | '계정' 아래 '계정 삭제' 섹션: 지워지는 범위(네 기둥·모든 카드·모든 기록·로그인 계정)와 되돌릴 수 없음, Google 로그인 계정(`app_metadata.providers`에 google)이면 "Google로 다시 로그인하면 기록이 없는 새 계정으로 시작해요". 확인 문구를 정확히 입력해야 버튼 활성, 진행 중 비활성·입력 잠금, 실패 시 `ErrorPanel` + `userMessage()`(입력값 유지). 성공하면 `signOut({ scope: 'local' })`로 이 브라우저 세션만 정리 후 `/auth`. `window.confirm` 안 씀 |
+| `front/src/pages/AuthPage.tsx`, `front/src/lib/accountNotice.ts` (신규) | 삭제 직후 sessionStorage 플래그(`fd.accountDeleted`, 값 '1')로 로그인 화면에 "계정을 삭제했어요. 그동안의 카드와 기록도 모두 지웠어요." 한 번 표시 후 플래그 제거(새로고침하면 사라짐) |
+| `front/src/lib/api.ts` | `api.deleteAccount(confirm)`, `ACCOUNT_DELETE_CONFIRM`(서버와 같은 문구) |
+
+### 검증
+
+| 범위 | 결과 |
+| --- | --- |
+| 정적 검사·테스트 | ✅ front·back `tsc --noEmit` 0건, `npm test --workspace=back` 61/61, `npm run test:db --workspace=back` 16/16(신규 5), `npm run build` 성공 |
+| 로컬 프로덕션 빌드(3199, 로컬 Supabase) | ✅ 가상 계정 `review-del-a/b-*@example.com`(무작위 비밀번호, 기록 안 함). B: 가입 → 가상 출생 정보 → 카드 → 4점·메모 저장 → 로그아웃. A: 가입 → 가상 출생 정보 → 카드 → 3점·메모 → 내 정보. 360px에서 삭제 섹션 표시, scrollWidth=360. '계정삭제' 입력 시 버튼 비활성, '계정 삭제' 입력 시 활성 → 삭제 → `/auth` 이동·안내 표시, Supabase 세션 키 0, 플래그 제거. DB: A의 profiles·daily_readings·reflections·auth.users·auth.identities·auth.sessions 모두 0(삭제 전 각 1), B는 1·1·1. 뒤로 가기·`/me` 직접 접근 → `/auth`, 안내·A 메모 없음. 같은 이메일·비밀번호로 로그인 → "이메일 또는 비밀번호가 맞지 않습니다". B 로그인 → 오늘 화면 B 메모, 기록 화면 1일·4점. 실제 서버에 B 토큰으로 확인 문구 없이 호출 → 400, 무토큰 → 401. 응답을 500으로 바꿔 넣은 실패 시험 → "계정을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요."·입력 유지·버튼 다시 활성. 마지막에 B도 화면에서 삭제(정리), 남은 `review-del-*` 0, 고아 프로필 0. 서버 로그는 기동 두 줄뿐 |
+| 미실시 | Google 로그인 계정의 안내 문구 표시(로컬에 Google 공급자 없음 — 배포에서 확인), 배포 주소 확인(push 안 함), 실제 Auth 서버 장애 상황(통합 테스트의 주입 실패로 대신함) |
+
+### 남은 문제
+
+- 삭제 직후 이미 발급된 액세스 토큰(JWT)은 만료 전까지 서명상 유효하지만, 서버는 매 요청 `auth.getUser`로 사용자 존재를 확인하므로 401이 된다(재호출 시험으로 확인).
+- 삭제 전 데이터 내보내기·유예 기간은 없다. 되돌릴 수 없음은 화면에 안내한다.
+- 원격에서 Auth 사용자 삭제가 막히는 다른 FK(예: storage 객체 소유)가 생기면 Auth 삭제가 500이 된다. 현재 프로젝트는 storage를 쓰지 않는다.
 
 ## 출생 정보 수정 · '내 정보' 화면 결과 (2026-12-19, 로컬)
 
@@ -522,6 +558,7 @@ fortune-diary/
 | 2026-12-19 | M8 부분 완료(로그인 후 흐름 미검증) | package.json start 스크립트, back/src/index.ts 정적 파일 서빙+SPA 폴백+0.0.0.0 바인딩, back/vitest.config.ts, GitHub push, Render 배포, Supabase Auth URL 설정 | /health OK, 프론트 로드, 미인증 API 401, SPA 라우팅 확인. 빌드 커맨드: npm ci --include=dev && npm run build | README·D6 회고 미완 |
 | 2026-12-19 | M8 보완 완료 | 원인 SELF_SIGNED_CERT_IN_CHAIN 확정(오류 로그 배포 13fa2ab), Supabase CA 검증 TLS, 오류 로그·기동 DB 점검, 프로필·오늘·기록 오류 화면과 다시 시도, 정적 404·x-powered-by, HANDOFF BOM·깨진 글자 수정 (코드 7febdec) | tsc 0, 단위 61/61, DB 8/8, 빌드, 로컬 DB 단절 화면, 배포 로그 startup ok, 배포 전체 흐름·360px·로그아웃 | D4·S2 배포 검증, 출생 정보 수정 화면 |
 | 2026-12-19 | 출생 정보 수정 로컬 완료(push 안 함) | '내 정보'(/me) 화면, 출생 정보 수정(/me/birth, 폼 분리·확인 단계), 기능 스위치 `VITE_BIRTH_INFO_EDIT`, E6 통합 테스트 | tsc 0, 단위 61/61, DB 11/11, 빌드, 3199 가상 계정 흐름·카드 1행 동일·422·360px·/me 200·스위치 끄기 | 검토·push 승인 → 계정 삭제 |
+| 2026-12-19 | 계정 삭제 로컬 완료(push 안 함) | `DELETE /api/account`(확인 문구, app_role로 기록·프로필 삭제 → Auth 사용자 삭제, 카드는 FK CASCADE), 내 정보 '계정 삭제' 섹션·로그인 화면 안내, 통합 테스트 5건. 마이그레이션 없음 | tsc 0, 단위 61/61, DB 16/16, 빌드, 3199 가상 A·B: A 삭제 후 6개 테이블 0행·재로그인 실패·뒤로 가기 /auth·B 유지·실패 안내·360px | 검토·push 승인 → 배포 계정 삭제·S2·D4 확인 |
 
 ## 종료할 때 남길 내용
 
@@ -603,5 +640,5 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary의 '내 정보' 화면(front/src/pages/MyInfoPage.tsx)의 '계정' 섹션에 계정 삭제를 추가해. docs/HANDOFF.md의 '출생 정보 수정 · 내 정보 화면 결과'를 먼저 읽고 시작해. (배포 남은 점검 D4·S2는 그다음)
+fortune-diary의 로컬 커밋(출생 정보 수정·계정 삭제)을 검토하고 사용자 승인 후 push해 배포한 뒤, 배포 주소에서 테스트 계정 두 개로 계정 삭제·S2 격리·D4 재배포 유지를 확인해. docs/HANDOFF.md의 '계정 삭제 결과'를 먼저 읽고 시작해.
 ```

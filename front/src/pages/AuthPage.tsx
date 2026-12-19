@@ -1,5 +1,6 @@
-import { useState, FormEvent } from 'react';
+import { useState, useEffect, FormEvent } from 'react';
 import { supabase } from '../lib/supabase';
+import { ACCOUNT_DELETED_KEY } from '../lib/accountNotice';
 import './AuthPage.css';
 
 type Mode = 'login' | 'signup';
@@ -8,7 +9,15 @@ export default function AuthPage() {
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [message, setMessage] = useState('');
+  // 계정 삭제 직후 한 번만 안내한다(표시 후 표시 플래그를 지운다)
+  const [message, setMessage] = useState(() =>
+    sessionStorage.getItem(ACCOUNT_DELETED_KEY) === '1'
+      ? '계정을 삭제했어요. 그동안의 카드와 기록도 모두 지웠어요.'
+      : ''
+  );
+  useEffect(() => {
+    sessionStorage.removeItem(ACCOUNT_DELETED_KEY);
+  }, []);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 

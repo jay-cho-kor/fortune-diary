@@ -7,6 +7,7 @@ import profileRouter from './routes/profile';
 import readingsRouter from './routes/readings';
 import reflectionsRouter from './routes/reflections';
 import historyRouter from './routes/history';
+import accountRouter from './routes/account';
 import { checkDbOnStartup } from './lib/db';
 import { logError } from './lib/log';
 
@@ -33,6 +34,7 @@ app.use('/api/profile', profileRouter);
 app.use('/api/readings', readingsRouter);
 app.use('/api/reflections', reflectionsRouter);
 app.use('/api/history', historyRouter);
+app.use('/api/account', accountRouter);
 
 // 등록되지 않은 /api/* 경로 — HTML 대신 JSON 404
 app.use('/api', (_req, res) => {

@@ -107,3 +107,48 @@
   color: #5c4033;
   border: 1px solid #d9cfc6;
 }
+
+.my-info-section.danger {
+  background: #fff;
+  border-color: #f0d6d2;
+}
+
+.my-info-warning {
+  color: #b23a2b;
+  font-weight: 600;
+}
+
+.my-info-delete-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.my-info-label {
+  font-size: 13px;
+  color: #5c4033;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.my-info-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d9cfc6;
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 16px;
+  background: #fff;
+  color: #3d2b22;
+}
+
+.my-info-button.danger {
+  background: #b23a2b;
+}
+
+.my-info-button:disabled {
+  background: #e3dcd6;
+  color: #9a8f87;
+  cursor: not-allowed;
+}

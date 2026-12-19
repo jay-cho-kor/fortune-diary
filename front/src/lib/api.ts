@@ -130,7 +130,12 @@ export const api = {
   getHistory: () => apiFetch<HistoryData>('/api/history'),
   deleteReflection: (date: string) =>
     apiFetch<{ ok: boolean }>(`/api/reflections/${date}`, { method: 'DELETE' }),
+  deleteAccount: (confirm: string) =>
+    apiFetch<{ ok: boolean }>('/api/account', { method: 'DELETE', body: JSON.stringify({ confirm }) }),
 };
+
+/** 계정 삭제 확인 문구 — 서버(back/src/routes/account.ts)와 같아야 한다. */
+export const ACCOUNT_DELETE_CONFIRM = '계정 삭제';
 
 /**
  * 화면에 보여 줄 오류 문구.
