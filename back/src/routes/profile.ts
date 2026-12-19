@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { getFourPillars, BirthInput } from '../fortune/pillars';
 import { withUser } from '../lib/db';
+import { logError } from '../lib/log';
 
 const router = Router();
 
@@ -17,7 +18,8 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
       );
       return rows[0] ?? null;
     });
-  } catch {
+  } catch (err) {
+    logError('GET /api/profile', err);
     res.status(500).json({ error: '조회 실패' });
     return;
   }
@@ -83,7 +85,8 @@ router.put('/', async (req: AuthRequest, res: Response): Promise<void> => {
         [userId, JSON.stringify(pillars)]
       )
     );
-  } catch {
+  } catch (err) {
+    logError('PUT /api/profile', err);
     res.status(500).json({ error: '저장 실패' });
     return;
   }

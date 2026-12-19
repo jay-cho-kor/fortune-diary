@@ -1,4 +1,5 @@
 import { Pool, PoolClient, PoolConfig, types } from 'pg';
+import { logError } from './log';
 
 // DATE(1082)는 'YYYY-MM-DD' 문자열 그대로 사용한다(시간대 변환 방지).
 types.setTypeParser(1082, (v: string) => v);
@@ -16,8 +17,8 @@ export function createPool(config: PoolConfig = {}): Pool {
   }
   const pool = new Pool({ max: 10, ...config, connectionString });
   // 유휴 연결 오류가 프로세스를 종료시키지 않게 한다. 접속 정보는 기록하지 않는다.
-  pool.on('error', () => {
-    console.error('db pool: idle client error');
+  pool.on('error', (err) => {
+    logError('db pool idle client', err);
   });
   return pool;
 }
@@ -50,12 +51,30 @@ export async function withUser<T>(
   } catch (err) {
     try {
       await client.query('ROLLBACK');
-    } catch {
+    } catch (rollbackErr) {
       // 롤백조차 실패한 연결은 재사용하지 않는다.
+      logError('withUser rollback', rollbackErr);
       broken = true;
     }
     throw err;
   } finally {
     client.release(broken);
+  }
+}
+
+/**
+ * 기동 시 DB 연결을 한 번 점검한다. 실패해도 서버는 계속 기동한다.
+ * 접속 정보는 남기지 않고 결과와 오류 코드만 남긴다.
+ */
+export async function checkDbOnStartup(): Promise<void> {
+  if (!process.env.APP_DATABASE_URL) {
+    console.error('[db] startup check: APP_DATABASE_URL is not set');
+    return;
+  }
+  try {
+    await getPool().query('SELECT 1');
+    console.log('[db] startup check: ok');
+  } catch (err) {
+    logError('db startup check', err);
   }
 }

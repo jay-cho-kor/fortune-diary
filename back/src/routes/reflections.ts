@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { withUser } from '../lib/db';
+import { logError } from '../lib/log';
 
 const router = Router();
 
@@ -25,7 +26,8 @@ router.get('/today', async (req: AuthRequest, res: Response): Promise<void> => {
       );
       return rows[0] ?? null;
     });
-  } catch {
+  } catch (err) {
+    logError('GET /api/reflections/today', err);
     res.status(500).json({ error: '조회 실패' });
     return;
   }
@@ -107,7 +109,8 @@ router.put('/today', async (req: AuthRequest, res: Response): Promise<void> => {
       );
       return { kind: 'ok', row: rows[0] };
     });
-  } catch {
+  } catch (err) {
+    logError('PUT /api/reflections/today', err);
     res.status(500).json({ error: '저장 실패' });
     return;
   }
@@ -138,7 +141,8 @@ router.delete('/:date', async (req: AuthRequest, res: Response): Promise<void> =
       );
       return rowCount ?? 0;
     });
-  } catch {
+  } catch (err) {
+    logError('DELETE /api/reflections/:date', err);
     res.status(500).json({ error: '삭제 실패' });
     return;
   }

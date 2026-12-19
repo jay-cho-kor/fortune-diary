@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { withUser } from '../lib/db';
+import { logError } from '../lib/log';
 
 const router = Router();
 
@@ -36,7 +37,8 @@ router.get('/', async (req: AuthRequest, res: Response): Promise<void> => {
       );
       return [r1.rows, r2.rows];
     });
-  } catch {
+  } catch (err) {
+    logError('GET /api/history', err);
     res.status(500).json({ error: '조회 실패' });
     return;
   }

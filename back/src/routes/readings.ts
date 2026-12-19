@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { withUser } from '../lib/db';
+import { logError } from '../lib/log';
 import { getDayPillarByKstDate, FourPillars } from '../fortune/pillars';
 import { getContent, dateSeed } from '../fortune/content';
 
@@ -47,7 +48,8 @@ router.post('/today', async (req: AuthRequest, res: Response): Promise<void> => 
       let content;
       try {
         content = getContent({ birthDayStem, todayDayStem: todayPillar.heavenlyStem, seed });
-      } catch {
+      } catch (err) {
+        logError('POST /api/readings/today content', err);
         return {
           kind: 'error',
           status: 422,
@@ -72,7 +74,8 @@ router.post('/today', async (req: AuthRequest, res: Response): Promise<void> => 
       if (!raced.rows[0]) return { kind: 'error', status: 500, error: '카드 발행 충돌 처리 실패' };
       return { kind: 'ok', status: 200, row: raced.rows[0] };
     });
-  } catch {
+  } catch (err) {
+    logError('POST /api/readings/today', err);
     res.status(500).json({ error: '카드 발행 실패' });
     return;
   }

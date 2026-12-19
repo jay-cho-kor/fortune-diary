@@ -7,6 +7,8 @@ import profileRouter from './routes/profile';
 import readingsRouter from './routes/readings';
 import reflectionsRouter from './routes/reflections';
 import historyRouter from './routes/history';
+import { checkDbOnStartup } from './lib/db';
+import { logError } from './lib/log';
 
 const app = express();
 const PORT = process.env.PORT ?? 3001;
@@ -37,7 +39,8 @@ app.use('/api', (_req, res) => {
 });
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-app.use((err: { status?: number; message?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+app.use((err: { status?: number; message?: string }, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  logError(`${req.method} ${req.path} (error handler)`, err);
   res.status(err.status ?? 500).json({ error: '요청을 처리할 수 없습니다' });
 });
 
@@ -52,4 +55,5 @@ app.get('*', (_req, res) => {
 
 app.listen(Number(PORT), '0.0.0.0', () => {
   console.log(`back server running on port ${PORT}`);
+  void checkDbOnStartup();
 });
