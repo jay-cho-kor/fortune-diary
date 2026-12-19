@@ -7,31 +7,41 @@ import AuthPage from './pages/AuthPage';
 import ProfileSetupPage from './pages/ProfileSetupPage';
 import BottomNav from './components/BottomNav';
 import ProtectedRoute from './components/ProtectedRoute';
-import { api } from './lib/api';
+import { api, userMessage } from './lib/api';
+import ErrorPanel from './components/ErrorPanel';
 import './App.css';
 
 export default function App() {
   const { session, loading, signOut } = useAuth();
-  const [profileChecked, setProfileChecked] = useState(false);
-  const [hasProfile, setHasProfile] = useState(false);
+  // 프로필 확인 결과: 404만 '없음'(입력 화면), 그 밖의 실패는 '오류'(입력 화면으로 넘기지 않음)
+  const [profileState, setProfileState] = useState<'checking' | 'exists' | 'missing' | 'error'>('checking');
+  const [profileError, setProfileError] = useState('');
+  const [profileAttempt, setProfileAttempt] = useState(0);
 
   useEffect(() => {
     if (!session) {
-      setProfileChecked(false);
-      setHasProfile(false);
+      setProfileState('checking');
+      setProfileError('');
       return;
     }
-    setProfileChecked(false);
+    let cancelled = false;
+    setProfileState('checking');
     api.getProfile()
-      .then(() => setHasProfile(true))
+      .then(() => { if (!cancelled) setProfileState('exists'); })
       .catch((err: unknown) => {
+        if (cancelled) return;
         const status = (err as { status?: number }).status;
-        setHasProfile(status !== 404);
-      })
-      .finally(() => setProfileChecked(true));
-  }, [session]);
+        if (status === 404) {
+          setProfileState('missing');
+        } else {
+          setProfileError(userMessage(err, '내 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));
+          setProfileState('error');
+        }
+      });
+    return () => { cancelled = true; };
+  }, [session, profileAttempt]);
 
-  if (loading || (session && !profileChecked)) {
+  if (loading || (session && profileState === 'checking')) {
     return (
       <div className="app">
         <div className="page-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -50,11 +60,27 @@ export default function App() {
     );
   }
 
-  if (!hasProfile) {
+  if (profileState === 'error') {
+    return (
+      <div className="app">
+        <div className="page-content app-error-page">
+          <h1 className="app-title">운의 기록</h1>
+          <ErrorPanel
+            title="잠시 문제가 생겼어요"
+            message={profileError}
+            onRetry={() => setProfileAttempt((n) => n + 1)}
+            onSignOut={() => { void signOut(); }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (profileState === 'missing') {
     return (
       <div className="app">
         <div className="page-content">
-          <ProfileSetupPage onComplete={() => setHasProfile(true)} />
+          <ProfileSetupPage onComplete={() => setProfileState('exists')} />
         </div>
       </div>
     );

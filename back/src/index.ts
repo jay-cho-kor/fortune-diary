@@ -11,6 +11,7 @@ import { checkDbOnStartup } from './lib/db';
 import { logError } from './lib/log';
 
 const app = express();
+app.disable('x-powered-by');
 const PORT = process.env.PORT ?? 3001;
 const CORS_ORIGIN = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
 
@@ -48,8 +49,13 @@ app.use((err: { status?: number; message?: string }, req: express.Request, res: 
 const distPath = path.join(__dirname, '..', '..', 'front', 'dist');
 app.use(express.static(distPath));
 
-// SPA 새로고침 — /api가 아닌 경로는 index.html로
-app.get('*', (_req, res) => {
+// SPA 새로고침 — 화면 경로(/today, /history 등)만 index.html로.
+// 없는 정적 파일(/assets/… 또는 확장자가 있는 요청)은 HTML 대신 404.
+app.get('*', (req, res) => {
+  if (req.path.startsWith('/assets/') || path.extname(req.path) !== '') {
+    res.status(404).type('text/plain').send('Not Found');
+    return;
+  }
   res.sendFile(path.join(distPath, 'index.html'));
 });
 

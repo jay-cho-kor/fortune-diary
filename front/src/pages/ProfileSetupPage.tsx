@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { api } from '../lib/api';
+import { api, userMessage } from '../lib/api';
 import './ProfileSetupPage.css';
 
 interface Props {
@@ -28,7 +28,7 @@ export default function ProfileSetupPage({ onComplete }: Props) {
       await api.putProfile({ year: y, month: mo, day: d, hour: h, minute: mi });
       onComplete();
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : '저장 실패';
+      const msg = userMessage(err, '저장하지 못했어요. 입력한 내용은 그대로 있으니 잠시 후 다시 시도해 주세요.');
       setError(msg);
     } finally {
       setLoading(false);

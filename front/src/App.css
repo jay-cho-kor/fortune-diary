@@ -11,3 +11,12 @@
   overflow-y: auto;
   padding-bottom: 72px;
 }
+
+.app-error-page {
+  padding: 24px 20px 72px;
+}
+
+.app-error-page .app-title {
+  font-size: 20px;
+  margin: 0 0 16px;
+}

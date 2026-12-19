@@ -1,0 +1,52 @@
+.error-panel {
+  background: #fff5f5;
+  border: 1px solid #f5c6c6;
+  border-radius: 12px;
+  padding: 16px;
+  color: #c0392b;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.error-panel-title {
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+
+.error-panel-message {
+  margin: 0;
+}
+
+.error-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.error-panel-retry,
+.error-panel-signout {
+  min-height: 40px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.error-panel-retry {
+  background: #c0392b;
+  border: 1px solid #c0392b;
+  color: #fff;
+}
+
+.error-panel-retry:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.error-panel-signout {
+  background: #fff;
+  border: 1px solid #ddd;
+  color: #555;
+}

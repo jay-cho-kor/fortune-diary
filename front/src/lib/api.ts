@@ -131,3 +131,16 @@ export const api = {
   deleteReflection: (date: string) =>
     apiFetch<{ ok: boolean }>(`/api/reflections/${date}`, { method: 'DELETE' }),
 };
+
+/**
+ * 화면에 보여 줄 오류 문구.
+ * 422·409처럼 입력·상태를 설명하는 서버 문구는 그대로 보여 주고,
+ * 서버 내부 오류(5xx)·연결 실패는 상황에 맞는 안내(fallback)로 바꾼다.
+ */
+export function userMessage(err: unknown, fallback: string): string {
+  const e = err as ApiError | undefined;
+  const status = e?.status;
+  if (status === 401) return '로그인이 만료됐어요. 로그아웃 후 다시 로그인해 주세요.';
+  if (status && status >= 400 && status < 500 && e?.message) return e.message;
+  return fallback;
+}

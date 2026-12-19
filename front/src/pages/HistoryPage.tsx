@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { api, DayItem, HistoryData } from '../lib/api';
+import { api, DayItem, HistoryData, userMessage } from '../lib/api';
+import ErrorPanel from '../components/ErrorPanel';
 import './HistoryPage.css';
 
 const SCORE_LABEL: Record<number, string> = {
@@ -35,14 +36,21 @@ export default function HistoryPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState<string | null>(null);
 
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
   useEffect(() => {
+    let cancelled = false;
     setLoading(true);
+    setError(null);
     api
       .getHistory()
-      .then(setData)
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((d) => { if (!cancelled) setData(d); })
+      .catch((e: unknown) => {
+        if (!cancelled) setError(userMessage(e, '기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));
+      })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [loadAttempt]);
 
   function toggleExpand(date: string) {
     setExpanded((prev) => {
@@ -77,7 +85,7 @@ export default function HistoryPage() {
         return { days, summary: { recordCount, averageScore } };
       });
     } catch (e: unknown) {
-      alert((e as Error).message ?? '삭제에 실패했어요. 다시 시도해 주세요.');
+      alert(userMessage(e, '삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setDeleting(null);
     }
@@ -100,7 +108,7 @@ export default function HistoryPage() {
         <header className="history-header">
           <h1 className="page-title">최근 기록</h1>
         </header>
-        <p className="history-error">{error}</p>
+        <ErrorPanel message={error} onRetry={() => setLoadAttempt((n) => n + 1)} />
       </main>
     );
   }

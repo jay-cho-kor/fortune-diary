@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { api, ReadingData, ReflectionData } from '../lib/api';
+import { api, ReadingData, ReflectionData, userMessage } from '../lib/api';
+import ErrorPanel from '../components/ErrorPanel';
 import './TodayPage.css';
 
 const SCORE_LABELS: Record<number, string> = {
@@ -33,6 +34,8 @@ export default function TodayPage({ onSignOut }: Props) {
   const [reading, setReading] = useState<ReadingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  // 다시 시도할 때마다 올려서 카드·기록을 다시 불러온다
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   // 화면에 표시한 날짜 (자정 감지용)
   const [displayedDate, setDisplayedDate] = useState('');
@@ -90,20 +93,22 @@ export default function TodayPage({ onSignOut }: Props) {
             if (status === 404) {
               setReflection(null);
               enterEditMode(null);
+            } else {
+              // 기록 조회 실패를 '기록 없음'으로 넘기지 않는다(기존 기록을 덮어쓰는 입력 방지)
+              setError(userMessage(e, '오늘 기록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));
             }
           }
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          const msg = err instanceof Error ? err.message : '카드를 불러오지 못했습니다';
-          setError(msg);
+          setError(userMessage(err, '카드를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'));
         }
       })
       .finally(() => { if (!cancelled) setLoading(false); });
 
     return () => { cancelled = true; };
-  }, [enterEditMode]);
+  }, [enterEditMode, loadAttempt]);
 
   const memoCodePoints = [...memo].length;
 
@@ -137,8 +142,9 @@ export default function TodayPage({ onSignOut }: Props) {
       setEditing(false);
     } catch (err: unknown) {
       // 네트워크 오류 시 입력 유지
-      const msg = err instanceof Error ? err.message : '저장에 실패했습니다. 다시 시도해 주세요.';
-      setSubmitError(msg);
+      setSubmitError(
+        userMessage(err, '저장하지 못했어요. 입력한 내용은 그대로 있으니 잠시 후 다시 저장해 주세요.')
+      );
     } finally {
       setSubmitting(false);
     }
@@ -161,9 +167,7 @@ export default function TodayPage({ onSignOut }: Props) {
       )}
 
       {!loading && error && (
-        <div className="card-error" role="alert">
-          <p>{error}</p>
-        </div>
+        <ErrorPanel message={error} onRetry={() => setLoadAttempt((n) => n + 1)} />
       )}
 
       {!loading && !error && reading && (
