@@ -6,10 +6,10 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-19 · M8 보완 (배포 DB 연결 수정·오류 화면) 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2**, **M8 · 배포와 제출 준비**(배포 직후 DB 연결 실패 → M8 보완에서 수정), **M8 보완 · 배포 DB 연결 수정** |
+| 마지막 갱신 | 2026-12-19 · 출생 정보 수정('내 정보' 화면) 로컬 완료 — 로컬 커밋만, push 안 함 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2**, **M8 · 배포와 제출 준비**(배포 직후 DB 연결 실패 → M8 보완에서 수정), **M8 보완 · 배포 DB 연결 수정**, **출생 정보 수정('내 정보' 화면, 로컬)** |
 | 진행 중 | 없음 |
-| 다음 모듈 | 남은 점검: D4 재배포 후 유지, S2 배포 A·B 격리, 출생 정보 수정 화면(제안) |
+| 다음 모듈 | 출생 정보 수정 검토·push(사용자 승인) → '내 정보'에 계정 삭제 추가. 남은 점검: D4 재배포 후 유지, S2 배포 A·B 격리 |
 | 검증 상태 | 배포 주소에서 Google 로그인 계정으로 출생 정보(가상값) → 오늘 카드 → 점수·기분·메모 저장 → 수정 → 기록 화면 → 삭제 → 새로고침 유지 → 로그아웃 후 뒤로 가기 확인(2026-12-19, 7febdec). 360px 가로 넘침 없음. 재배포 후 유지(D4)·배포 A·B 격리(S2)는 미실시. |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
@@ -17,6 +17,47 @@
 | 배포 주소 | **https://fortune-diary.onrender.com** (Render Free, Virginia US East) |
 | 막힌 점 | 없음. Render 자동 배포가 push에 반응하지 않아 Manual Deploy로 반영함(Auto-Deploy 설정 확인 필요) |
 | 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참고 |
+
+## 출생 정보 수정 · '내 정보' 화면 결과 (2026-12-19, 로컬)
+
+로컬 커밋만 했다. **push하지 않았다**(push하면 Render 배포). 배포 반영은 검토 후 사용자 승인으로 한다.
+
+### 변경
+
+| 파일 | 내용 |
+| --- | --- |
+| `front/src/pages/MyInfoPage.tsx`·`.css` (신규, `/me`) | 섹션 2개: '내 사주'(연·월·일·시 한국어 독음+한자, 출생 정보 수정 버튼)와 '계정'(로그아웃). **계정 삭제는 '계정' 섹션 아래에 추가하면 된다.** 저장 직후 안내는 한 번만(새로고침하면 사라짐) |
+| `front/src/pages/BirthInfoEditPage.tsx` (신규, `/me/birth`) | 빈 폼 + "보안을 위해 입력하신 생년월일시는 저장하지 않아요. 다시 입력해 주세요." 저장 전 화면 안 확인 단계("오늘 이미 받은 카드는 그대로이고, 내일 카드부터 바뀐 정보로 계산돼요. 오늘 카드를 아직 받지 않았다면 바로 적용돼요." → '네, 저장할게요'/'다시 확인할게요'). `window.confirm`은 쓰지 않음 |
+| `front/src/components/BirthInfoForm.tsx` (신규) | `ProfileSetupPage`의 입력 폼을 분리. 최초 입력·수정 공용. 실패 시 `userMessage()` 문구, 입력값 유지 |
+| `front/src/pages/ProfileSetupPage.tsx`·`.css` | 폼 컴포넌트 사용(문구·동작 동일), 확인·취소 버튼 스타일 추가 |
+| `front/src/lib/features.ts` (신규) | `BIRTH_INFO_EDIT_ENABLED` — 기능 스위치 한곳 |
+| `front/src/lib/pillars.ts` (신규) | 천간·지지 한글→한자 표기 |
+| `front/src/App.tsx` | `/me` 라우트, 스위치가 켜졌을 때만 `/me/birth` 라우트 |
+| `front/src/pages/TodayPage.tsx`·`.css` | 헤더 오른쪽 '로그아웃' 버튼을 '내 정보' 링크로 바꿈(로그아웃은 내 정보 화면으로 이동). 하단 탭은 명세(7절)대로 '오늘'·'기록' 2개 유지 |
+| `back/src/__integration__/profile-change.int.ts` (신규) | 실제 profile·readings 라우터로 E6 검증(아래) |
+| `front/.env.example` | `VITE_BIRTH_INFO_EDIT` 설명 추가 |
+
+백엔드 코드는 바꾸지 않았다. `PUT /api/profile`(upsert)·검증·422 문구 그대로, `POST /api/readings/today`는 이미 있는 카드를 먼저 읽어 그대로 돌려준다.
+
+### 기능 끄기
+
+- 빌드 환경변수 `VITE_BIRTH_INFO_EDIT=off`로 다시 빌드·배포하면 '출생 정보 수정' 버튼과 `/me/birth` 경로가 사라진다(직접 접근 시 `/today`로 이동). Render는 Environment에 변수 추가 후 재배포.
+- 또는 `front/src/lib/features.ts`의 상수를 `false`로 바꾼다. 기본값은 켜짐. 서버의 `PUT /api/profile`은 최초 입력에도 쓰이므로 막지 않는다(API를 직접 호출하면 여전히 바꿀 수 있음).
+
+### 검증
+
+| 범위 | 결과 |
+| --- | --- |
+| 정적 검사·테스트 | ✅ front·back `tsc --noEmit` 0건, `npm test --workspace=back` 61/61, `npm run test:db --workspace=back` 11/11(신규 3: 카드 받은 뒤 변경 → 같은 카드·1행·네 기둥 변경 / 카드 받기 전 변경 → 새 일간으로 발행 / 수정 때 월 13 → 같은 422 문구·기존 기둥 유지), `npm run build` 성공 |
+| 로컬 프로덕션 빌드(3199, 로컬 Supabase) | ✅ 가상 계정 `review-me-*@example.com`(무작위 비밀번호, 기록 안 함) 가입 → 가상 출생 정보 → 오늘 카드 → 헤더 '내 정보' → 네 기둥(독음·한자) → 수정 화면 빈 칸·안내 → 2월 30일: 확인 후 422 '사주 계산에 실패했습니다'(기존 문구), 입력값 유지 → 다른 가상 값으로 수정: 확인 단계 → 내 정보 네 기둥 변경·안내 → DB `daily_readings` 1행, 내용·발행 시각 해시 동일, 오늘 화면 같은 카드 → 한 번 더 수정(키보드 Enter로 확인·저장) → 새로고침 시 안내 사라짐. 360px에서 `/me`·`/me/birth`·`/today` scrollWidth=clientWidth=360. `/me` 새로고침 200. 서버 로그에 생년월일 없음. 가상 계정 삭제(남은 행 0) |
+| 기능 끄기 | ✅ `VITE_BIRTH_INFO_EDIT=off` 빌드: 내 정보에 수정 버튼 없음(로그아웃은 있음), `/me/birth` → `/today`. 확인 후 기본값으로 다시 빌드 |
+| 미실시 | 배포 주소 확인(push 안 함), 실제 다음 날 발행(날짜를 바꾸는 시험은 통합 테스트의 '카드 받기 전 변경'으로 대신함) |
+
+### 남은 문제
+
+- 사용자 Google 계정(배포)의 가상 출생 정보는 이 변경이 배포된 뒤 사용자가 직접 '내 정보 → 출생 정보 수정'에서 바꾸면 된다.
+- 출생 정보 변경 이력·횟수 제한은 없다. 운영에서 막으려면 위 스위치를 쓴다.
+- 오늘 화면의 로그아웃이 내 정보로 옮겨졌다. 기록 화면에는 내 정보 진입 링크가 없다(오늘 화면 헤더에서만 진입).
 
 ## M8 보완 · 배포 DB 연결 수정 결과 (2026-12-19)
 
@@ -480,6 +521,7 @@ fortune-diary/
 | 2026-12-18 | M7 보완 2 완료 | app_role LOGIN 마이그레이션, pg `withUser`로 라우트 4개 전환(service_role은 토큰 검증만), 프론트 네트워크·비JSON 오류 한국어 안내, 미등록 /api JSON 404, DB 격리 테스트 | 단위 55/55, DB 격리 8/8, API 회귀 50항목 0실패, tsc 0, 빌드·npm ci 성공, 360px 백엔드 중단 시 안내·입력 유지 후 재저장 1행 | push 전 최종 검토 |
 | 2026-12-19 | M8 부분 완료(로그인 후 흐름 미검증) | package.json start 스크립트, back/src/index.ts 정적 파일 서빙+SPA 폴백+0.0.0.0 바인딩, back/vitest.config.ts, GitHub push, Render 배포, Supabase Auth URL 설정 | /health OK, 프론트 로드, 미인증 API 401, SPA 라우팅 확인. 빌드 커맨드: npm ci --include=dev && npm run build | README·D6 회고 미완 |
 | 2026-12-19 | M8 보완 완료 | 원인 SELF_SIGNED_CERT_IN_CHAIN 확정(오류 로그 배포 13fa2ab), Supabase CA 검증 TLS, 오류 로그·기동 DB 점검, 프로필·오늘·기록 오류 화면과 다시 시도, 정적 404·x-powered-by, HANDOFF BOM·깨진 글자 수정 (코드 7febdec) | tsc 0, 단위 61/61, DB 8/8, 빌드, 로컬 DB 단절 화면, 배포 로그 startup ok, 배포 전체 흐름·360px·로그아웃 | D4·S2 배포 검증, 출생 정보 수정 화면 |
+| 2026-12-19 | 출생 정보 수정 로컬 완료(push 안 함) | '내 정보'(/me) 화면, 출생 정보 수정(/me/birth, 폼 분리·확인 단계), 기능 스위치 `VITE_BIRTH_INFO_EDIT`, E6 통합 테스트 | tsc 0, 단위 61/61, DB 11/11, 빌드, 3199 가상 계정 흐름·카드 1행 동일·422·360px·/me 200·스위치 끄기 | 검토·push 승인 → 계정 삭제 |
 
 ## 종료할 때 남길 내용
 
@@ -561,5 +603,5 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary의 배포 남은 점검(D4 재배포 후 유지, S2 배포 A·B 격리)을 진행해. docs/HANDOFF.md의 'M8 보완'과 docs/4_FINAL_CHECKLIST.md를 먼저 읽고 시작해.
+fortune-diary의 '내 정보' 화면(front/src/pages/MyInfoPage.tsx)의 '계정' 섹션에 계정 삭제를 추가해. docs/HANDOFF.md의 '출생 정보 수정 · 내 정보 화면 결과'를 먼저 읽고 시작해. (배포 남은 점검 D4·S2는 그다음)
 ```

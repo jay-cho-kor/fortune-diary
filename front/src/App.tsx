@@ -5,6 +5,9 @@ import TodayPage from './pages/TodayPage';
 import HistoryPage from './pages/HistoryPage';
 import AuthPage from './pages/AuthPage';
 import ProfileSetupPage from './pages/ProfileSetupPage';
+import MyInfoPage from './pages/MyInfoPage';
+import BirthInfoEditPage from './pages/BirthInfoEditPage';
+import { BIRTH_INFO_EDIT_ENABLED } from './lib/features';
 import BottomNav from './components/BottomNav';
 import ProtectedRoute from './components/ProtectedRoute';
 import { api, userMessage } from './lib/api';
@@ -96,7 +99,7 @@ export default function App() {
             path="/today"
             element={
               <ProtectedRoute>
-                <TodayPage onSignOut={signOut} />
+                <TodayPage />
               </ProtectedRoute>
             }
           />
@@ -108,6 +111,24 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/me"
+            element={
+              <ProtectedRoute>
+                <MyInfoPage onSignOut={signOut} />
+              </ProtectedRoute>
+            }
+          />
+          {BIRTH_INFO_EDIT_ENABLED && (
+            <Route
+              path="/me/birth"
+              element={
+                <ProtectedRoute>
+                  <BirthInfoEditPage />
+                </ProtectedRoute>
+              }
+            />
+          )}
           <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
       </div>

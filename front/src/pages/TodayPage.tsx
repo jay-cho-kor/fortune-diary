@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { api, ReadingData, ReflectionData, userMessage } from '../lib/api';
 import ErrorPanel from '../components/ErrorPanel';
 import './TodayPage.css';
@@ -26,11 +27,7 @@ function formatKstLabel(dateStr: string): string {
   });
 }
 
-interface Props {
-  onSignOut?: () => Promise<void>;
-}
-
-export default function TodayPage({ onSignOut }: Props) {
+export default function TodayPage() {
   const [reading, setReading] = useState<ReadingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -156,9 +153,7 @@ export default function TodayPage({ onSignOut }: Props) {
         <h1 className="app-title">운의 기록</h1>
         <div className="header-row">
           <p className="today-date">{displayedDate ? formatKstLabel(displayedDate) : ''}</p>
-          {onSignOut && (
-            <button className="signout-btn" type="button" onClick={onSignOut}>로그아웃</button>
-          )}
+          <Link className="signout-btn" to="/me">내 정보</Link>
         </div>
       </header>
 
