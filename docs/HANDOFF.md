@@ -1,4 +1,4 @@
-﻿# 운의 기록 · 세션 인수인계
+# 운의 기록 · 세션 인수인계
 
 각 세션을 마칠 때 '현재 상태'를 갱신하고, 아래 '작업 이력'에는 한 줄씩 추가한다. 새 세션은 실제 프로젝트 파일과 이 기록을 대조한다.
 
@@ -6,19 +6,61 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 마지막 갱신 | 2026-12-19 · M8 (배포와 제출 준비) 완료 |
-| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2**, **M8 · 배포와 제출 준비** |
+| 마지막 갱신 | 2026-12-19 · M8 보완 (배포 DB 연결 수정·오류 화면) 완료 |
+| 완료 | M0 · 시작 전 점검, M1 · 로컬 첫 화면, M2 · 사주 계산과 콘텐츠 규칙, M3 · 회원가입·로그인·DB 격리, M4 · 실제 오늘 카드, M5 · 하루 기록, M6 · 7일 비교와 기록 삭제, M7 · 통합 점검, **M7 보완 · DB정리·REVOKE·오류처리기·절입 테스트**, **M7 보완 2**, **M8 · 배포와 제출 준비**(배포 직후 DB 연결 실패 → M8 보완에서 수정), **M8 보완 · 배포 DB 연결 수정** |
 | 진행 중 | 없음 |
-| 다음 모듈 | (전체 완료. README·D6 회고 미완) |
-| 검증 상태 | Render 배포 성공. /health {"status":"ok"} 확인. 프론트 https://fortune-diary.onrender.com/ 로드 확인. 미인증 API → 401 확인. SPA 라우팅(/profile → /auth) 확인. Supabase Auth Site URL·Redirect URL 설정 완료. 실 계정 이메일 인증→전체 흐름은 사용자가 직접 검증 필요. README 미작성. D6 회고 미완. |
+| 다음 모듈 | 남은 점검: D4 재배포 후 유지, S2 배포 A·B 격리, 출생 정보 수정 화면(제안) |
+| 검증 상태 | 배포 주소에서 Google 로그인 계정으로 출생 정보(가상값) → 오늘 카드 → 점수·기분·메모 저장 → 수정 → 기록 화면 → 삭제 → 새로고침 유지 → 로그아웃 후 뒤로 가기 확인(2026-12-19, 7febdec). 360px 가로 넘침 없음. 재배포 후 유지(D4)·배포 A·B 격리(S2)는 미실시. |
 | 확정된 방향 | 사주 기반 하루 한 주제, 기록과 비교, Supabase·Render, React+Vite+TS, Node.js+Express |
 | 적용할 기본안 | 양력·한국 표준시, 시·분 필수, 원본 일시 미저장, 1~5점, 7일 요약, 무료 MVP, **npm** 사용 |
 | 환경과 실행법 | 루트에서 `npm run dev` 한 번으로 프론트(5173)+백엔드(3001) 동시 실행. `npm test --workspace=back` 으로 단위 테스트, `npm run test:db --workspace=back` 으로 DB 격리 테스트(로컬 Supabase 필요). 로컬 Supabase: `supabase start` (fortune-diary 루트에서). 백엔드에 `APP_DATABASE_URL` 필요(아래 'M7 보완 2' 참조) |
 | 배포 주소 | **https://fortune-diary.onrender.com** (Render Free, Virginia US East) |
-| 막힌 점 | 없음 |
-| 다음 대화 지시 | README 작성 및 D6 회고 완료가 남아 있음 |
+| 막힌 점 | 없음. Render 자동 배포가 push에 반응하지 않아 Manual Deploy로 반영함(Auto-Deploy 설정 확인 필요) |
+| 다음 대화 지시 | 아래 '다음 세션 프롬프트' 참고 |
+
+## M8 보완 · 배포 DB 연결 수정 결과 (2026-12-19)
+
+### 증상과 확정한 원인
+
+- 증상: 로그인 후 `/api/profile`·`/api/history`·`/api/reflections/today` 500, `POST /api/readings/today` 500. `/health`는 DB를 보지 않아 200. 라우트가 `catch {}`로 오류를 버려 Render 로그에 단서가 없었다.
+- 사용자 확인(비밀값 없이): `APP_DATABASE_URL`은 Supavisor 풀러(`aws-0-ap-northeast-2.pooler.supabase.com:6543`), 사용자명 `app_role.<project-ref>`, 쿼리 `?sslmode=require`, 비밀번호 특수문자 없음. 원격 app_role `t·f·f`, 원격 비밀번호 설정 완료. Enforce SSL 꺼짐.
+- 오류 로그 배포(13fa2ab) 후 Render 로그: `[error] db startup check code=SELF_SIGNED_CERT_IN_CHAIN msg="self-signed certificate in certificate chain"`.
+- **원인**: pg 8.23(pg-connection-string 2.14)은 `sslmode=require`를 `verify-full`로 취급한다. Supabase 서버 인증서는 Supabase Root 2021 CA가 서명했고 이 CA는 Node 기본 신뢰 목록에 없어 모든 DB 연결이 실패했다. IPv6·사용자명 형식·app_role 권한·비밀번호는 원인이 아니었다.
+
+### 변경
+
+| 파일 | 내용 |
+| --- | --- |
+| `back/certs/supabase-ca.crt` | Supabase 대시보드(Database Settings → SSL Configuration → Download certificate)에서 받은 공개 CA 인증서(Supabase Root 2021 CA, 2031-04 만료). 개인 키 없음 |
+| `back/src/lib/db.ts` | `resolveConnection`: 원격 호스트면 접속 문자열의 SSL 쿼리(`sslmode` 등)를 지우고 `ssl: { ca, rejectUnauthorized: true }`로 검증. 로컬은 그대로. CA를 못 읽어도 검증을 끄지 않음(`APP_DATABASE_CA_PATH`로 경로 변경 가능). 롤백 실패·유휴 오류 기록, 기동 시 `SELECT 1` 점검(실패해도 기동) |
+| `back/src/lib/log.ts` | `logError(where, err)`: 위치·오류 코드·160자 메시지. 접속 문자열·Bearer·JWT 형태는 가림. 요청 본문·메모·생년월일은 넘기지 않음 |
+| `back/src/routes/*.ts`, `back/src/index.ts` | 모든 catch와 오류 처리기에서 `logError`. `x-powered-by` 끔. `/assets/…`·확장자 있는 없는 파일은 404(text/plain), 화면 경로만 index.html |
+| `front/src/App.tsx` | 프로필 조회 404만 입력 화면. 그 밖의 오류는 오류 화면(다시 시도·로그아웃) |
+| `front/src/components/ErrorPanel.*`, `front/src/lib/api.ts`(`userMessage`) | 422·409 등 4xx 서버 문구는 그대로, 401은 재로그인 안내, 5xx·연결 실패는 상황별 한국어 안내 |
+| `front/src/pages/TodayPage.tsx`, `HistoryPage.tsx`, `ProfileSetupPage.tsx` | 카드·기록 조회 오류에 다시 시도 버튼. 오늘 기록 조회가 404 외 오류면 빈 입력 폼을 띄우지 않음(기존 기록 덮어쓰기 방지) |
+
+Render 환경변수는 바꾸지 않았다(`?sslmode=require`가 남아 있어도 코드가 무시한다).
+
+### 검증
+
+| 범위 | 결과 |
+| --- | --- |
+| 로컬 정적 검사·테스트 | ✅ front·back `tsc --noEmit` 0건, `npm test --workspace=back` 61/61(신규 log 3·db-ssl 3), `npm run test:db --workspace=back` 8/8, `npm run build` 성공 |
+| 인증서 대조 | ✅ `openssl s_client -starttls postgres`(로그인 없이 핸드셰이크만)로 풀러 체인 `*.pooler.supabase.com` ← Intermediate 2021 ← Root 2021, 호스트명 포함 Verify return code 0 |
+| 로컬 프로덕션 빌드(3199, 잘못된 `APP_DATABASE_URL`) | ✅ 가상 계정 가입 후 프로필 오류 화면(입력 화면으로 넘어가지 않음), 다시 시도 시 재요청, DB 복구 후 다시 시도 → 입력 화면. 오늘·기록 오류 화면과 다시 시도 → 카드 복구. 360px 넘침 없음. 로그는 `code=ECONNREFUSED`만, 비밀값·생년월일·메모 없음. `/assets/nope.js`·`/favicon-x.png` 404, `/today`·`/history` 200, `x-powered-by` 없음. 가상 계정 삭제 |
+| 배포(7febdec, Manual Deploy) | ✅ 로그 `[db] startup check: ok`. 프로필 없는 상태에서 4개 API 404·200·404·409(500 없음). 사용자 Google 계정에 가상 출생 정보(사용자 승인) → 카드 → 3점·보통·메모 저장 → 5점 수정 → 기록 화면 1일·5점 → 삭제 → 새로고침 후 '풀이만 확인'·같은 카드 → 로그아웃 후 뒤로 가기·/history 직접 접근 모두 /auth, localStorage 비어 있음. 360px 넘침 없음. `/assets/nope.js` 404, `x-powered-by` 없음 |
+| 미실시 | D4 재배포 후 유지, 배포 A·B 계정 격리(S2), 이메일 가입·확인 메일(F1), 키보드 입력(F7) |
+
+### 남은 문제
+
+- 사용자 Google 계정의 프로필은 가상 출생 정보다. 출생 정보 수정 화면이 생기면 사용자가 직접 바꿔야 한다.
+- 삭제 확인 `window.confirm`은 내장 브라우저 패널에서 동작하지 않아 검증 때 덮어썼다(실사용 브라우저에서는 동작).
+- `/health`는 여전히 DB 상태를 보지 않는다(기동 로그로 대신 확인).
+- Render Auto-Deploy가 이번 push에 반응하지 않았다. Render Settings → Build & Deploy → Auto-Deploy 확인 필요.
 
 ## M8 · 배포와 제출 준비 결과
+
+> 이 절의 '완료'는 배포·첫 화면·/health·미인증 401까지만 확인한 결과다. 로그인 후 흐름은 이때 DB 연결 실패(위 'M8 보완')로 동작하지 않았다.
 
 ### 완료 항목
 
@@ -28,12 +70,8 @@
 | Supabase 원격 마이그레이션 3개 적용 | ✅ 20261218000000, 20261218120000, 20261218130000 (supabase db push --remote) |
 | Render Web Service 생성 (Free, Virginia US East) | ✅ srv-dcil7gon74is738mi2f0 |
 | 환경변수 6개 설정 | ✅ NODE_ENV, SUPABASE_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, APP_DATABASE_URL |
-| Build Command | ✅ 
-pm ci --include=dev && npm run build |
-| Start Command | ✅ 
-pm start → root start 스크립트 → 
-pm run start --workspace=back → 
-ode dist/index.js |
+| Build Command | ✅ `npm ci --include=dev && npm run build` |
+| Start Command | ✅ `npm start` → root start 스크립트 → `npm run start --workspace=back` → `node dist/index.js` |
 | Supabase Auth Site URL | ✅ https://fortune-diary.onrender.com |
 | Supabase Auth Redirect URL | ✅ https://fortune-diary.onrender.com |
 | /health | ✅ {"status":"ok"} |
@@ -43,11 +81,8 @@ ode dist/index.js |
 
 ### 배포 실패 이력 (해결됨)
 
-1. 첫 배포: TS7016 Could not find declaration file for 'express' — NODE_ENV=production이면 
-pm ci가 devDependencies 미설치. → Build Command를 
-pm ci --include=dev && npm run build로 변경.
-2. 두 번째 배포: 
-pm error Missing script: "start" — 로컬에서 수정한 root package.json이 커밋되지 않아 Render가 옛 버전 사용. → 미커밋 파일 4개 커밋 후 재배포.
+1. 첫 배포: TS7016 Could not find declaration file for 'express' — NODE_ENV=production이면 `npm ci`가 devDependencies 미설치. → Build Command를 `npm ci --include=dev && npm run build`로 변경.
+2. 두 번째 배포: `npm error Missing script: "start"` — 로컬에서 수정한 root package.json이 커밋되지 않아 Render가 옛 버전 사용. → 미커밋 파일 4개 커밋 후 재배포.
 
 ### 남은 항목
 
@@ -443,7 +478,8 @@ fortune-diary/
 | 2026-12-18 | M7 완료 | 통합 점검 — 전체 흐름·API 보안·경계값·모바일·빌드 검증 | 단위 테스트 49/49, 타입 오류 0, 빌드 성공, 가로 넘침 0, API 격리 확인 | M7 보완 |
 | 2026-12-18 | M7 보완 완료 | review-a/b/c 계정 삭제, REVOKE 마이그레이션, Express 오류 처리기, 절입 경계 테스트 6개 추가, front/.env.example, supabase.ts 주석 수정 | 단위 테스트 55/55, 타입 오류 0, 빌드 성공, anon 직접 조회 차단 확인 | M8 |
 | 2026-12-18 | M7 보완 2 완료 | app_role LOGIN 마이그레이션, pg `withUser`로 라우트 4개 전환(service_role은 토큰 검증만), 프론트 네트워크·비JSON 오류 한국어 안내, 미등록 /api JSON 404, DB 격리 테스트 | 단위 55/55, DB 격리 8/8, API 회귀 50항목 0실패, tsc 0, 빌드·npm ci 성공, 360px 백엔드 중단 시 안내·입력 유지 후 재저장 1행 | push 전 최종 검토 |
-| 2026-12-19 | M8 완료 | package.json start 스크립트, back/src/index.ts 정적 파일 서빙+SPA 폴백+0.0.0.0 바인딩, back/vitest.config.ts, GitHub push, Render 배포, Supabase Auth URL 설정 | /health OK, 프론트 로드, 미인증 API 401, SPA 라우팅 확인. 빌드 커맨드: npm ci --include=dev && npm run build | README·D6 회고 미완 |
+| 2026-12-19 | M8 부분 완료(로그인 후 흐름 미검증) | package.json start 스크립트, back/src/index.ts 정적 파일 서빙+SPA 폴백+0.0.0.0 바인딩, back/vitest.config.ts, GitHub push, Render 배포, Supabase Auth URL 설정 | /health OK, 프론트 로드, 미인증 API 401, SPA 라우팅 확인. 빌드 커맨드: npm ci --include=dev && npm run build | README·D6 회고 미완 |
+| 2026-12-19 | M8 보완 완료 | 원인 SELF_SIGNED_CERT_IN_CHAIN 확정(오류 로그 배포 13fa2ab), Supabase CA 검증 TLS, 오류 로그·기동 DB 점검, 프로필·오늘·기록 오류 화면과 다시 시도, 정적 404·x-powered-by, HANDOFF BOM·깨진 글자 수정 (코드 7febdec) | tsc 0, 단위 61/61, DB 8/8, 빌드, 로컬 DB 단절 화면, 배포 로그 startup ok, 배포 전체 흐름·360px·로그아웃 | D4·S2 배포 검증, 출생 정보 수정 화면 |
 
 ## 종료할 때 남길 내용
 
@@ -525,6 +561,5 @@ fortune-diary/
 ## 다음 세션 프롬프트
 
 ```
-fortune-diary 프로젝트의 M8(배포와 제출 준비)을 진행해.
-docs/HANDOFF.md와 docs/4_FINAL_CHECKLIST.md를 먼저 읽고 시작해.
+fortune-diary의 배포 남은 점검(D4 재배포 후 유지, S2 배포 A·B 격리)을 진행해. docs/HANDOFF.md의 'M8 보완'과 docs/4_FINAL_CHECKLIST.md를 먼저 읽고 시작해.
 ```
